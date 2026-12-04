@@ -71,7 +71,7 @@ runs:
         github_access_token: ${{ inputs.github-token }}
     - continue-on-error: true
       if: ${{ inputs.cachix-name != '' && inputs.cachix-auth-token != '' }}
-      uses: cachix/cachix-action@38b082610b782e7e93e209c35fd730d399dee866 # v17
+      uses: cachix/cachix-action@982fc1dcbd6f7b2fc2fffb14df5755bd482f4a1d # v18
       with:
         name: ${{ inputs.cachix-name }}
         authToken: ${{ inputs.cachix-auth-token }}
