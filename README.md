@@ -26,7 +26,10 @@ steps:
 
 - `declutter: true` purges the runner cruft with
   [nothing-but-nix](https://github.com/wimpysworld/nothing-but-nix) before the
-  Nix install. Off by default.
+  Nix install. Off by default. The purge is tuned with `purge-level`
+  (holster, carve, cleave, rampage), `root-reserve` and `mnt-reserve` (MB
+  spared on each filesystem), and `compression` (Btrfs compression for
+  `/nix`).
 
 ## Nix Matrix Actions
 
