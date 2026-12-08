@@ -33,9 +33,18 @@ inputs:
     default: cleave
     description: Runner purge depth (holster, carve, cleave, rampage)
     required: false
+  purge-threshold:
+    default: "40"
+    description: Purge only when / has less than this many GiB free (0 always purges)
+    required: false
 runs:
   steps:
-    - if: runner.os == 'Linux'
+    - id: purge-survey
+      if: runner.os == 'Linux'
+      run: |
+        echo "free=$(( $(df -B1 --output=avail / | tail -n 1 | tr -d ' ') / 1073741824 ))" >> "$GITHUB_OUTPUT"
+      shell: bash
+    - if: runner.os == 'Linux' && fromJSON(steps.purge-survey.outputs.free) < fromJSON(inputs.purge-threshold)
       uses: wimpysworld/nothing-but-nix@b2574ec1cf1462bee0a34de0fb6ff11ad3c43cb2 # v12
       with:
         btrfs-compression: ${{ inputs.compression }}
