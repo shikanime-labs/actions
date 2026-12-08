@@ -22,7 +22,7 @@ inputs:
     description: Platforms to setup QEMU for
     required: false
   compression:
-    default: zstd:1
+    default: none
     description: Btrfs compression for /nix on Linux runners
     required: false
   github-token:
@@ -30,7 +30,7 @@ inputs:
     description: GitHub token used by the Nix installer
     required: false
   purge-level:
-    default: cleave
+    default: none
     description: Runner purge depth (none, holster, carve, cleave, rampage)
     required: false
 runs:

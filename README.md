@@ -24,11 +24,11 @@ steps:
         experimental-features = nix-command flakes
 ```
 
-- On Linux runners, `nix/setup` purges the runner cruft with
+- On Linux runners, `nix/setup` can purge the runner cruft with
   [nothing-but-nix](https://github.com/wimpysworld/nothing-but-nix) before the
-  Nix install. `purge-level` (default `cleave`) sets the depth: `none` skips
-  the purge, otherwise holster, carve, cleave or rampage. `compression` sets
-  the Btrfs compression for `/nix`.
+  Nix install. Off by default: `purge-level` (`none`) sets the depth when
+  wanted — holster, carve, cleave or rampage — and `compression` sets the
+  Btrfs compression for `/nix`.
 
 ## Nix Matrix Actions
 
