@@ -33,17 +33,9 @@ inputs:
     default: ${{ github.token }}
     description: GitHub token used by the Nix installer
     required: false
-  mnt-reserve:
-    default: "1024"
-    description: Declutter space in MB to spare on /mnt
-    required: false
   purge-level:
     default: cleave
     description: Declutter purge depth (holster, carve, cleave, rampage)
-    required: false
-  root-reserve:
-    default: auto
-    description: Declutter space in MB to spare on /
     required: false
 runs:
   steps:
@@ -52,8 +44,6 @@ runs:
       with:
         btrfs-compression: ${{ inputs.compression }}
         hatchet-protocol: ${{ inputs.purge-level }}
-        mnt-safe-haven: ${{ inputs.mnt-reserve }}
-        root-safe-haven: ${{ inputs.root-reserve }}
     - if: ${{ inputs.extra-platforms != '' }}
       uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4
       with:
