@@ -24,6 +24,12 @@ steps:
         experimental-features = nix-command flakes
 ```
 
+- On Linux runners, `nix/setup` can purge the runner cruft with
+  [nothing-but-nix](https://github.com/wimpysworld/nothing-but-nix) before the
+  Nix install. Off by default: `purge-level` (`none`) sets the depth when
+  wanted — holster, carve, cleave or rampage — and `compression` sets the
+  Btrfs compression for `/nix`.
+
 ## Nix Matrix Actions
 
 Use the composite actions to generate matrices for checks and packages.

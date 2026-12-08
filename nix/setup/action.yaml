@@ -21,12 +21,25 @@ inputs:
     default: ""
     description: Platforms to setup QEMU for
     required: false
+  compression:
+    default: none
+    description: Btrfs compression for /nix on Linux runners
+    required: false
   github-token:
     default: ${{ github.token }}
     description: GitHub token used by the Nix installer
     required: false
+  purge-level:
+    default: none
+    description: Runner purge depth (none, holster, carve, cleave, rampage)
+    required: false
 runs:
   steps:
+    - if: runner.os == 'Linux' && inputs.purge-level != 'none'
+      uses: wimpysworld/nothing-but-nix@b2574ec1cf1462bee0a34de0fb6ff11ad3c43cb2 # v12
+      with:
+        btrfs-compression: ${{ inputs.compression }}
+        hatchet-protocol: ${{ inputs.purge-level }}
     - if: ${{ inputs.extra-platforms != '' }}
       uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4
       with:
