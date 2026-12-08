@@ -23,11 +23,7 @@ inputs:
     required: false
   compression:
     default: zstd:1
-    description: Declutter Btrfs compression for /nix
-    required: false
-  declutter:
-    default: "false"
-    description: Purge preinstalled toolkits on Linux runners before installing Nix
+    description: Btrfs compression for /nix on Linux runners
     required: false
   github-token:
     default: ${{ github.token }}
@@ -35,11 +31,11 @@ inputs:
     required: false
   purge-level:
     default: cleave
-    description: Declutter purge depth (holster, carve, cleave, rampage)
+    description: Runner purge depth (holster, carve, cleave, rampage)
     required: false
 runs:
   steps:
-    - if: runner.os == 'Linux' && inputs.declutter == 'true'
+    - if: runner.os == 'Linux'
       uses: wimpysworld/nothing-but-nix@b2574ec1cf1462bee0a34de0fb6ff11ad3c43cb2 # v12
       with:
         btrfs-compression: ${{ inputs.compression }}

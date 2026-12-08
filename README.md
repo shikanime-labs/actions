@@ -24,11 +24,10 @@ steps:
         experimental-features = nix-command flakes
 ```
 
-- `declutter: true` purges the runner cruft with
+- On Linux runners, `nix/setup` purges the runner cruft with
   [nothing-but-nix](https://github.com/wimpysworld/nothing-but-nix) before the
-  Nix install. Off by default. The purge is tuned with `purge-level`
-  (holster, carve, cleave, rampage) and `compression` (Btrfs compression for
-  `/nix`).
+  Nix install. The purge is tuned with `purge-level` (holster, carve,
+  cleave, rampage) and `compression` (Btrfs compression for `/nix`).
 
 ## Nix Matrix Actions
 
