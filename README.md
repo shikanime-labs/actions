@@ -26,10 +26,9 @@ steps:
 
 - On Linux runners, `nix/setup` purges the runner cruft with
   [nothing-but-nix](https://github.com/wimpysworld/nothing-but-nix) before the
-  Nix install when `/` has less than `purge-threshold` GiB free (default 40,
-  standard runners always qualify; `0` purges unconditionally). The purge is
-  tuned with `purge-level` (holster, carve, cleave, rampage) and
-  `compression` (Btrfs compression for `/nix`).
+  Nix install. `purge-level` (default `cleave`) sets the depth: `none` skips
+  the purge, otherwise holster, carve, cleave or rampage. `compression` sets
+  the Btrfs compression for `/nix`.
 
 ## Nix Matrix Actions
 
