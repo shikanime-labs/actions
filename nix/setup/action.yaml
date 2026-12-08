@@ -21,12 +21,69 @@ inputs:
     default: ""
     description: Platforms to setup QEMU for
     required: false
+  declutter:
+    default: "false"
+    description: Purge preinstalled toolkits on Linux runners before installing Nix
+    required: false
   github-token:
     default: ${{ github.token }}
     description: GitHub token used by the Nix installer
     required: false
 runs:
   steps:
+    - id: declutter
+      if: runner.os == 'Linux' && inputs.declutter == 'true'
+      shell: bash
+      run: |
+        set -euo pipefail
+        echo "Free space of / before the purge:"
+        df -h /
+
+        # Preinstalled toolkits nothing in the fleet builds need.
+        sudo rm -rf -- \
+          "$HOME"/.cargo "$HOME"/.dotnet "$HOME"/.rustup \
+          /opt/ghc /opt/hostedtoolcache /opt/pipx \
+          /usr/lib/heroku /usr/local/.ghcup /usr/local/lib/android \
+          /usr/share/apache-* /usr/share/az_* /usr/share/dotnet \
+          /usr/share/gradle-* /usr/share/kotlinc /usr/share/miniconda \
+          /usr/share/sbt /usr/share/swift
+
+        # Docker keeps images in /var/lib/containerd (Docker 29, Ubuntu 26.04)
+        # or /var/lib/docker (older); stop the daemons before deleting both.
+        for unit in docker.socket docker.service containerd.service; do
+          if [[ "$(systemctl show --property=LoadState --value "$unit")" == loaded ]]; then
+            sudo systemctl stop "$unit"
+          fi
+        done
+        sudo rm -rf /var/lib/docker /var/lib/containerd
+
+        # Skip doc/font/icon/info/man payloads while packages go below.
+        sudo tee /etc/dpkg/dpkg.cfg.d/01-free-space > /dev/null <<'APTCFG'
+        path-exclude /usr/share/doc/*
+        path-exclude /usr/share/fonts/*
+        path-exclude /usr/share/icons/*
+        path-exclude /usr/share/info/*
+        path-exclude /usr/share/man/*
+        APTCFG
+
+        # Purge the installed packages matching the big preinstalled groups in
+        # one apt-get call so dpkg runs its triggers once.
+        packages="$(dpkg-query --show --showformat='${db:Status-Status} ${binary:Package}\n' \
+          | awk '$1 == "installed" {print $2}' \
+          | grep -E '^(apache2|aspnetcore|azure-cli|clang|dotnet|firefox|fonts-|fortran|gfortran|google|gradle|heroku|kotlin|kubectl|libgl1-mesa|libmono|llvm|microsoft-edge|mono|mongodb|mysql|php|powershell|ruby|snapd|sqlite3|terraform|zulu)' \
+          | sort -u || true)"
+        if [[ -n "$packages" ]]; then
+          echo "Removing packages:"
+          echo "$packages"
+          sudo env DEBIAN_FRONTEND=noninteractive apt-get -y -q \
+            -o Dpkg::Use-Pty=0 -o DPkg::Lock::Timeout=120 \
+            remove --purge --autoremove $packages
+        fi
+        sudo apt-get -y -q clean
+        sudo rm -rf /var/lib/apt/lists/*
+
+        echo "Free space of / after the purge:"
+        df -h /
     - if: ${{ inputs.extra-platforms != '' }}
       uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4
       with:

@@ -24,6 +24,9 @@ steps:
         experimental-features = nix-command flakes
 ```
 
+- `declutter: true` purges the preinstalled toolkits, Docker data and cruft
+  packages from the Linux runner before the Nix install. Off by default.
+
 ## Nix Matrix Actions
 
 Use the composite actions to generate matrices for checks and packages.
