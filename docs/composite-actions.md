@@ -76,7 +76,7 @@ PR-operation actions carry no signing inputs.
 
 ## Consuming
 
-Actions are referenced by org and ref, e.g.:
+Actions are referenced by org and release tag, e.g.:
 
 ```yaml
 - uses: shikanime-labs/actions/nix/setup@v9

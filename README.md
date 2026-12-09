@@ -14,7 +14,7 @@ Linux) enable QEMU for additional platforms.
 
 ```yaml
 steps:
-  - uses: shikanime-studio/actions/nix/setup@main
+  - uses: shikanime-labs/actions/nix/setup@v9
     with:
       github-token: ${{ secrets.GITHUB_TOKEN }}
       cachix-name: my-cache
@@ -43,7 +43,7 @@ jobs:
       matrix: ${{ steps.matrix.outputs.matrix }}
     steps:
       - id: matrix
-        uses: shikanime-studio/actions/nix/setup-checks-jobs@v9
+        uses: shikanime-labs/actions/nix/setup-checks-jobs@v9
         with:
           systems: >-
             {
@@ -76,7 +76,7 @@ jobs:
       matrix: ${{ steps.matrix.outputs.matrix }}
     steps:
       - id: matrix
-        uses: shikanime-studio/actions/nix/setup-packages-jobs@v9
+        uses: shikanime-labs/actions/nix/setup-packages-jobs@v9
         with:
           systems: >-
             {
