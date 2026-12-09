@@ -41,7 +41,7 @@ runs:
     - id: export
       run: |
         export_json="$(nix run "$INPUT_REGISTRY#direnv" -- export json)"
-        printf '%s' "$export_json" | jq -r 'to_entries[] | select(.value != null and .key != "PATH") | "\(.key)=\(.value)"' >> "$GITHUB_ENV"
+        printf '%s' "$export_json" | jq -r 'to_entries[] | select(.value != null and .key != "PATH" and (.value | tostring | contains("EOF_") | not)) | "\(.key)<<EOF_\(.key)\n\(.value)\nEOF_\(.key)"' >> "$GITHUB_ENV"
         printf '%s' "$export_json" | jq -r '.PATH // empty' >> "$GITHUB_PATH"
       shell: bash
       env:
