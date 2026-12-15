@@ -28,7 +28,14 @@ runs:
     - id: skaffold
       run: |
         skaffold config set --global collect-metrics false
-        skaffold build
+        # Skaffold reads a pushed image's digest back from the registry right
+        # after the push, and ghcr answers MANIFEST_UNKNOWN or 503 there for a
+        # few seconds, failing the job and cancelling the sibling builds (runs
+        # 48577048007, 48641169164). Retry once; the second pass is a cache hit.
+        if ! skaffold build; then
+          sleep 60
+          skaffold build
+        fi
         MANIFEST="$(skaffold render)"
         {
           echo 'manifest<<EOF'

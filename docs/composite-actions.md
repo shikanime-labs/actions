@@ -63,7 +63,7 @@ PR-operation actions carry no signing inputs.
 | Action | Purpose |
 | ------ | ------- |
 | `pnpm/integration` | Runs package-manager stages via corepack |
-| `skaffold/integration` | Runs `skaffold build`/`render`, optionally with a profile |
+| `skaffold/integration` | Runs `skaffold build`/`render`, optionally with a profile; retries the build once when ghcr's post-push digest read answers MANIFEST_UNKNOWN or 503 |
 | `skaffold/setup-profiles-jobs` | Builds matrices for Skaffold profiles (render/build) |
 | `flux/flux-push` | Pushes Flux gitops updates |
 
