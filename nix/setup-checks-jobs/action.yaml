@@ -23,12 +23,14 @@ runs:
         MATRIX="[]"
         CONTINUE="false"
 
-        if ! JSON="$(nix flake show --json --all-systems --accept-flake-config --no-pure-eval 2>/dev/null)"; then
-          echo "::warning::nix flake show failed, skipping checks matrix"
+        if ! JSON="$(nix flake show --json --all-systems --accept-flake-config --no-pure-eval)"; then
+          echo "::error::nix flake show failed"
+          exit 1
         elif [ -z "$JSON" ] || [ "$JSON" = "null" ]; then
-          echo "::warning::nix flake show returned empty output"
+          echo "::error::nix flake show returned empty output"
+          exit 1
         else
-          RESULT="$(
+          MATRIX="$(
             jq -c '
               (.checks // {}) as $root
               | ($root | keys) as $available
@@ -41,12 +43,9 @@ runs:
                       )
                   )
               | flatten
-            ' <<< "$JSON" 2>/dev/null
+            ' <<< "$JSON"
           )"
-          if [ -n "$RESULT" ] && [ "$RESULT" != "null" ]; then
-            MATRIX="$RESULT"
-            CONTINUE=$([ "$MATRIX" = "[]" ] && echo "false" || echo "true")
-          fi
+          CONTINUE=$([ "$MATRIX" = "[]" ] && echo "false" || echo "true")
         fi
 
         echo "matrix=$MATRIX" >> "$GITHUB_OUTPUT"
