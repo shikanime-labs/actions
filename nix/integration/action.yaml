@@ -40,43 +40,13 @@ runs:
       shell: bash
       env:
         INPUT_FLAKE_URL: ${{ steps.target.outputs.flake_url }}
-    - id: nixos
-      run: |
-        SYSTEM="$INPUT_SYSTEM"
-        if [ -z "$SYSTEM" ]; then
-          SYSTEM="$(nix eval --raw --impure --expr builtins.currentSystem)"
-        fi
-        if [ -z "$SYSTEM" ]; then
-          echo "::error::Unable to determine Nix system (inputs.system empty and builtins.currentSystem returned empty)"
-          exit 1
-        fi
-
-        JSON="$(nix flake show --json --all-systems --accept-flake-config --no-pure-eval)"
-
-        FOUND="$(
-          jq -r \
-            --arg system "$SYSTEM" \
-            --arg name "$INPUT_NAME" \
-            '
-              (.packages[$system][$name] // {})
-              | .name // ""
-              | startswith("nixos-")
-            ' <<<"$JSON"
-        )"
-
-        echo "found=$FOUND" >> "$GITHUB_OUTPUT"
-      shell: bash
-      env:
-        INPUT_NAME: ${{ inputs.name }}
-        INPUT_SYSTEM: ${{ inputs.system }}
     - id: artifact
-      if: ${{ steps.nixos.outputs.found == 'true' }}
       run: |
         MATCHES=()
         while IFS= read -r -d '' file; do
           MATCHES+=("$file")
         done < <(
-          find -L result -type f \( \
+          find -L "$INPUT_PATHS" -type f \( \
             -name '*.iso' -o \
             -name '*.img' -o \
             -name '*.img.*' -o \
@@ -86,14 +56,11 @@ runs:
             -name '*.vhdx' -o \
             -name '*.vmdk' -o \
             -name '*.ova' -o \
-            -name '*.tar.gz' -o \
-            -name '*.tar.xz' -o \
-            -name '*.tar.zst' \
+            -name '*.ova.*' \
           \) -print0
         )
 
         if [ ${#MATCHES[@]} -eq 0 ]; then
-          echo "::warning::NixOS image detected but no image artifacts found under ./result; skipping upload"
           echo "upload=false" >> "$GITHUB_OUTPUT"
           exit 0
         fi
@@ -107,9 +74,10 @@ runs:
           echo "EOF"
         } >> "$GITHUB_OUTPUT"
       shell: bash
+      env:
+        INPUT_PATHS: ${{ steps.build.outputs.paths }}
     - if:
-        ${{ steps.nixos.outputs.found == 'true' && steps.artifact.outputs.upload
-        == 'true' }}
+        ${{ steps.artifact.outputs.upload == 'true' }}
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
       with:
         name: ${{ steps.target.outputs.name }}
