@@ -1,8 +1,6 @@
 name: Flux OCI Push
 description: >
-  Push a rendered Skaffold manifest as a Flux OCI artifact to an OCI registry,
-  making it consumable by a Flux OCIRepository. Expects `flux` on PATH (provided
-  by the nix shell via direnv).
+  Push a rendered Skaffold manifest as a Flux OCI artifact to an OCI registry, making it consumable by a Flux OCIRepository. Expects `flux` on PATH (provided by the nix shell via direnv).
 
 inputs:
   version:
