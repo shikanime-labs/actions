@@ -40,7 +40,6 @@ them to workflows as shown in README, then trigger via PR comments.
   review comments, so apply the verdict at review time (merge clean PRs,
   fix or close broken ones) instead of commenting and waiting.
 
-
 ## Environment
 
 This repository ships a `.envrc` for direnv. Run `direnv allow` once after

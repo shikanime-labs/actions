@@ -43,17 +43,13 @@ inputs:
     required: false
 outputs:
   base-ref:
-    description:
-      The base ref name of the pull request (when pull-request-url is set)
+    description: The base ref name of the pull request (when pull-request-url is set)
     value: ${{ steps.stack.outputs.base-ref }}
   head-ref:
-    description:
-      The head ref name of the pull request (when pull-request-url is set)
+    description: The head ref name of the pull request (when pull-request-url is set)
     value: ${{ steps.stack.outputs.head-ref }}
   method:
-    description:
-      The resolved method used to create the pull request (ghstack,
-      sapling-pull-request, github-pull-request)
+    description: The resolved method used to create the pull request (ghstack, sapling-pull-request, github-pull-request)
     value: ${{ steps.stack.outputs.method }}
   parent-pull-request-url:
     description: The parent pull request URL if part of a stack (when available)
@@ -146,17 +142,14 @@ runs:
     - env:
         INPUT_PULL_REQUEST_URL: ${{ inputs.pull-request-url }}
         INPUT_REGISTRY: ${{ inputs.registry }}
-      if:
-        inputs.pull-request-url != '' && steps.stack.outputs.method == 'ghstack'
+      if: inputs.pull-request-url != '' && steps.stack.outputs.method == 'ghstack'
       run: |
         nix run "$INPUT_REGISTRY#ghstack" -- checkout "$INPUT_PULL_REQUEST_URL"
       shell: bash
     - env:
         INPUT_PULL_REQUEST_URL: ${{ inputs.pull-request-url }}
         INPUT_REGISTRY: ${{ inputs.registry }}
-      if:
-        inputs.pull-request-url != '' && steps.stack.outputs.method ==
-        'sapling-pull-request'
+      if: inputs.pull-request-url != '' && steps.stack.outputs.method == 'sapling-pull-request'
       run: |
         nix run "$INPUT_REGISTRY#sapling" -- pr pull \
           --goto \
@@ -165,16 +158,12 @@ runs:
     - env:
         GH_TOKEN: ${{ inputs.github-token }}
         INPUT_PULL_REQUEST_URL: ${{ inputs.pull-request-url }}
-      if:
-        inputs.pull-request-url != '' && steps.stack.outputs.method ==
-        'github-pull-request'
+      if: inputs.pull-request-url != '' && steps.stack.outputs.method == 'github-pull-request'
       run: gh pr checkout "$INPUT_PULL_REQUEST_URL"
       shell: bash
     - env:
         INPUT_REGISTRY: ${{ inputs.registry }}
-      if:
-        steps.stack.outputs.method == 'github-pull-request' &&
-        inputs.sign-commits == 'true'
+      if: steps.stack.outputs.method == 'github-pull-request' && inputs.sign-commits == 'true'
       run: |
         nix run "$INPUT_REGISTRY#jujutsu" -- git init --colocate
       shell: bash
@@ -189,9 +178,7 @@ runs:
     - env:
         INPUT_REGISTRY: ${{ inputs.registry }}
         KEY_ID: ${{ steps.gpg.outputs.keyid }}
-      if:
-        ${{ steps.stack.outputs.method == 'sapling-pull-request' &&
-        inputs.sign-commits == 'true' }}
+      if: ${{ steps.stack.outputs.method == 'sapling-pull-request' && inputs.sign-commits == 'true' }}
       run: |
         nix run "$INPUT_REGISTRY#sapling" -- config \
           --local gpg.key "$KEY_ID" \
@@ -200,10 +187,7 @@ runs:
     - env:
         INPUT_REGISTRY: ${{ inputs.registry }}
         KEY_ID: ${{ steps.gpg.outputs.keyid }}
-      if:
-        inputs.pull-request-url != '' &&
-        steps.stack.outputs.method == 'github-pull-request' &&
-        inputs.sign-commits == 'true'
+      if: inputs.pull-request-url != '' && steps.stack.outputs.method == 'github-pull-request' && inputs.sign-commits == 'true'
       run: |
         nix run "$INPUT_REGISTRY#jujutsu" -- config set \
           --repo signing.backend gpg

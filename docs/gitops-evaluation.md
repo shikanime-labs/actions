@@ -161,4 +161,4 @@ matrix as the rollback path. The PR-operations slice (`land/`, `rebase/`,
 `close/`, `backport/`, `run/`, `checks/`) is untouched by this migration;
 it stays on GitHub Actions or gets its own controller later.
 
-Related: https://github.com/shikanime-labs/actions/issues/270
+Related: <https://github.com/shikanime-labs/actions/issues/270>
