@@ -30,7 +30,7 @@ the tool source and a `github-token` input.
 | `close` | Closes the PR | `pull-request-url` |
 | `backport` | Cherry-picks the PR onto a target branch | `target-branch`, `username` |
 | `checkout` | Checks out a PR with method-appropriate defaults | inputs: `pull-request-url`, commit-signing fields (`sign-commits`, `gpg-private-key`, `gpg-passphrase`, `email`, `fullname`, `username`); outputs: `base-ref`, `head-ref`, `parent-pull-request-url`, `method` |
-| `checks` | Gates on PR eligibility: the PR is open and not a draft, all checks succeeded, the required label is present and, when a head SHA is given, it is still the head of the PR; outputs `continue` | `label` (default `auto`), `pull-request-url` |
+| `checks` | Gates on PR eligibility: the PR is open and not a draft, all checks succeeded, the required label is present and, when a `check_suite` event triggered the workflow, its commit is still the head of the PR; outputs `continue` | `label` (default `auto`), `pull-request-url` |
 | `run` | Dispatches a workflow | `workflow`, `ref` |
 | `direnv` | Allows `.envrc` and exports its environment to the job | `cache-key`, `path` |
 | `release` | Creates or updates a GitHub release and uploads artifacts | `ref`, `repo` |
