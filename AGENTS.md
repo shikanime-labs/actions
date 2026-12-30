@@ -1,32 +1,23 @@
 # Actions
 
-Comment-driven composite GitHub Actions that automate common PR operations. Add
-them to workflows as shown in README, then trigger via PR comments.
+Composite GitHub Actions for PR operations, Nix CI setup and build-tool
+integrations. Every action is a directory with an `action.yaml`, invoked
+directly from caller workflows; the calling workflow decides when it runs
+and passes its inputs.
 
 **Language:** Nix + JS/TS
 
-## Structure
+## Actions
 
-- `command/` — Comment-driven actions (land, rebase, close, backport, run)
-- `cleanup/` — Post-merge branch cleanup
-- `nix/` — Nix setup and matrix helper actions
+`docs/composite-actions.md` lists every action, the stack methods and the CI of
+this repository. Read it before you invoke, add or change an action, and update
+it in the same PR.
 
-## Comment Commands
+## Conventions
 
-- `.land` — Lands the current PR stack. Usage: `.land` or
-  `.land | ghstack|slpr|ghpr`
-- `.rebase` — Rebases the current PR on its base branch
-- `.close` — Closes the current PR and optionally cleans up remote branches
-- `.backport` — Backports the current PR onto a target branch. Usage:
-  `.backport | <target-branch>`
-- `.run` — Triggers a workflow dispatch. Usage: `.run | <workflow-name-or-path>`
-
-## Nix Utilities
-
-- `nix/setup` — Installs Nix and configures Cachix (optionally with QEMU)
-- `nix/setup-checks-jobs` — Produces a matrix of `{ system, runner }` for checks
-- `nix/setup-packages-jobs` — Produces a matrix of `{ system, runner, name }`
-  for package builds
+- Pin every `uses:` in an `action.yaml` to the full commit SHA, with the
+  version tag in a trailing `# vN` line
+- `.github/CODEOWNERS` routes every file to `@shikanime-labs/core`
 
 ## Commit Style
 
@@ -36,14 +27,13 @@ them to workflows as shown in README, then trigger via PR comments.
   parent key; a record literal once two or more keys share the parent, keys
   sorted
 - Keep Markdown lines wrapped at 80 columns and run `nix fmt` before shipping
-- Bot PRs: the reviewer takes the lead — the bot author never acts on
-  review comments, so apply the verdict at review time (merge clean PRs,
-  fix or close broken ones) instead of commenting and waiting.
+- Bot PRs: the reviewer takes the lead — the bot author never acts on review
+  comments, so apply the verdict at review time (merge clean PRs, fix or close
+  broken ones) instead of commenting and waiting.
 
 ## Environment
 
 This repository ships a `.envrc` for direnv. Run `direnv allow` once after
-cloning; direnv then loads the Nix flake dev shell automatically on every
-directory change (`.envrc` runs
-`use flake . --accept-flake-config --no-pure-eval`). Without direnv, enter
-the same shell manually with `nix develop`.
+cloning; when `nix` is on `PATH`, `.envrc` runs
+`use flake . --accept-flake-config --no-pure-eval` and loads the flake dev
+shell. Without direnv, enter the same shell manually with `nix develop`.
