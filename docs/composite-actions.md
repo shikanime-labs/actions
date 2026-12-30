@@ -30,7 +30,7 @@ the tool source and a `github-token` input.
 | `close` | Closes the PR | `pull-request-url` |
 | `backport` | Cherry-picks the PR onto a target branch | `target-branch`, `username` |
 | `checkout` | Checks out a PR with method-appropriate defaults | inputs: `pull-request-url`, commit-signing fields (`sign-commits`, `gpg-private-key`, `gpg-passphrase`, `email`, `fullname`, `username`); outputs: `base-ref`, `head-ref`, `parent-pull-request-url`, `method` |
-| `checks` | Gates on PR eligibility: all checks succeeded and the required label is present; outputs `continue` | `label` (default `auto`), `pull-request-url` |
+| `checks` | Gates on PR eligibility: the PR is open and not a draft, all checks succeeded, the required label is present and, when a head SHA is given, it is still the head of the PR; outputs `continue` | `label` (default `auto`), `pull-request-url` |
 | `run` | Dispatches a workflow | `workflow`, `ref` |
 | `direnv` | Allows `.envrc` and exports its environment to the job | `cache-key`, `path` |
 | `release` | Creates or updates a GitHub release and uploads artifacts | `ref`, `repo` |
@@ -53,7 +53,7 @@ PR-operation actions carry no signing inputs.
 
 | Action | Purpose |
 | ------ | ------- |
-| `nix/setup` | Installs Nix (`cachix/install-nix-action`), configures Cachix, optionally sets up QEMU. `extra-platforms` accepts `amd64`/`arm64` and configures QEMU plus Nix `extra-platforms`; `extra-config` passes raw Nix config (e.g. `extra-system-features = kvm`). On Linux runners, `purge-level` sets the runner purge depth and defaults to `none`. The values `holster`, `carve`, `cleave` and `rampage` run `wimpysworld/nothing-but-nix` before the Nix install. `compression` defaults to `none` and sets the Btrfs compression for `/nix` on that step. Cachix pushes run in store-scan mode (`useDaemon: false`): the daemon's post-stop upload races job teardown and silently drops multi-GB paths, so the step scans the store and waits for every path to land before it ends. |
+| `nix/setup` | Installs Nix (`cachix/install-nix-action`), configures Cachix, optionally sets up QEMU. `extra-platforms` accepts `amd64`/`arm64` and configures QEMU plus Nix `extra-platforms`; `extra-config` passes raw Nix config (e.g. `extra-system-features = kvm`). On Linux runners, `purge-level` sets the runner purge depth and defaults to `none`. The values `holster`, `carve`, `cleave` and `rampage` run `wimpysworld/nothing-but-nix` before the Nix install. `compression` defaults to `none` and sets the Btrfs compression for `/nix` on that step. Cachix pushes run in store-scan mode (`useDaemon: false`): the daemon's post-stop upload races job teardown and silently drops multi-GB paths, so the step scans the store and waits for the uploads before it ends. A failed upload does not fail the job. |
 | `nix/setup-checks-jobs` | Builds a `{ system, runner }` matrix for checks from a `systems` map. Fails the job when `nix flake show` fails or prints nothing; a flake without `checks` for the configured systems yields an empty matrix with `continue=false` |
 | `nix/setup-packages-jobs` | Builds a `{ system, runner, name }` matrix for package builds. Fails the job when `nix flake show` fails or prints nothing; a flake without `packages` for the configured systems yields an empty matrix with `continue=false` |
 | `nix/integration` | Builds a flake target; uploads NixOS image artifacts when present |
@@ -65,14 +65,15 @@ PR-operation actions carry no signing inputs.
 | `pnpm/integration` | Runs package-manager stages via corepack |
 | `skaffold/integration` | Runs `skaffold build`/`render`, optionally with a profile |
 | `skaffold/setup-profiles-jobs` | Builds matrices for Skaffold profiles (render/build) |
-| `flux/flux-push` | Pushes Flux gitops updates |
+| `flux/flux-push` | Publishes a folder of manifests as a Flux OCI artifact |
 
 ## The repo's own CI
 
 `.github/workflows/` ships three reusable workflows: `integration.yaml`
-(workflow_call / workflow_dispatch / non-draft PRs), `nix.yaml`
-(workflow_call, optional Cachix inputs), and `release.yaml` (push on `main`,
-`release-*.*` branches, and semver tags; also workflow_call).
+(`workflow_call`, `workflow_dispatch` and non-draft PRs to `main` or a stack
+base `gh/*/*/base`), `nix.yaml` (`workflow_call` and `workflow_dispatch`,
+optional Cachix inputs), and `release.yaml` (push on `main`, `release-*.*`
+branches and semver tags; also `workflow_call` and `workflow_dispatch`).
 
 ## Consuming
 
