@@ -1,32 +1,67 @@
 # Actions
 
-Comment-driven composite GitHub Actions that automate common PR operations. Add
-them to workflows as shown in README, then trigger via PR comments.
+Composite GitHub Actions for PR operations, Nix CI setup and build-tool
+integrations. Every action is a directory with an `action.yaml`, invoked
+directly from caller workflows; the calling workflow decides when it runs
+and passes its inputs.
 
 **Language:** Nix + JS/TS
 
-## Structure
+## Actions
 
-- `command/` — Comment-driven actions (land, rebase, close, backport, run)
-- `cleanup/` — Post-merge branch cleanup
-- `nix/` — Nix setup and matrix helper actions
+`docs/composite-actions.md` is the canonical inventory: read it for an
+action's inputs, outputs and behavior before invoking or changing it. The
+list below mirrors it.
 
-## Comment Commands
+### PR operations
 
-- `.land` — Lands the current PR stack. Usage: `.land` or
-  `.land | ghstack|slpr|ghpr`
-- `.rebase` — Rebases the current PR on its base branch
-- `.close` — Closes the current PR and optionally cleans up remote branches
-- `.backport` — Backports the current PR onto a target branch. Usage:
-  `.backport | <target-branch>`
-- `.run` — Triggers a workflow dispatch. Usage: `.run | <workflow-name-or-path>`
+| Action | Purpose |
+| ------ | ------- |
+| `land` | Lands the PR stack |
+| `rebase` | Rebases the PR onto its base |
+| `close` | Closes the PR |
+| `backport` | Cherry-picks the PR onto a target branch |
+| `checkout` | Checks out a PR with method-appropriate defaults |
+| `checks` | Gates on PR eligibility: all checks succeeded and the required label is present; outputs `continue` |
+| `run` | Dispatches a workflow |
+| `direnv` | Allows `.envrc` and exports its environment to the job |
+| `release` | Creates or updates a GitHub release and uploads artifacts |
 
-## Nix Utilities
+### Nix helpers
 
-- `nix/setup` — Installs Nix and configures Cachix (optionally with QEMU)
-- `nix/setup-checks-jobs` — Produces a matrix of `{ system, runner }` for checks
-- `nix/setup-packages-jobs` — Produces a matrix of `{ system, runner, name }`
-  for package builds
+| Action | Purpose |
+| ------ | ------- |
+| `nix/setup` | Installs Nix (`cachix/install-nix-action`), configures Cachix, optionally sets up QEMU. `extra-platforms` accepts `amd64`/`arm64` and configures QEMU plus Nix `extra-platforms`; `extra-config` passes raw Nix config (e.g. `extra-system-features = kvm`). On Linux runners, `purge-level` sets the runner purge depth and defaults to `none`. The values `holster`, `carve`, `cleave` and `rampage` run `wimpysworld/nothing-but-nix` before the Nix install. `compression` defaults to `none` and sets the Btrfs compression for `/nix` on that step. Cachix pushes run in store-scan mode (`useDaemon: false`): the daemon's post-stop upload races job teardown and silently drops multi-GB paths, so the step scans the store and waits for every path to land before it ends. |
+| `nix/setup-checks-jobs` | Builds a `{ system, runner }` matrix for checks from a `systems` map. Fails the job when `nix flake show` fails or prints nothing; a flake without `checks` for the configured systems yields an empty matrix with `continue=false` |
+| `nix/setup-packages-jobs` | Builds a `{ system, runner, name }` matrix for package builds. Fails the job when `nix flake show` fails or prints nothing; a flake without `packages` for the configured systems yields an empty matrix with `continue=false` |
+| `nix/integration` | Builds a flake target; uploads NixOS image artifacts when present |
+
+### Build-tool integrations
+
+| Action | Purpose |
+| ------ | ------- |
+| `pnpm/integration` | Runs package-manager stages via corepack |
+| `skaffold/integration` | Runs `skaffold build`/`render`, optionally with a profile |
+| `skaffold/setup-profiles-jobs` | Builds matrices for Skaffold profiles (render/build) |
+| `flux/flux-push` | Pushes Flux gitops updates |
+
+`land`, `rebase`, `close` and `backport` share a `method` input selecting the
+stack toolchain; `checkout` resolves the method internally and exposes it as
+an output. See "Stack methods" in `docs/composite-actions.md`.
+
+## The repo's own CI
+
+`.github/workflows/` ships three reusable workflows: `integration.yaml`
+(`workflow_call`, `workflow_dispatch` and non-draft PRs), `nix.yaml`
+(`workflow_call` and `workflow_dispatch`, optional Cachix inputs), and
+`release.yaml` (push on `main`, `release-*.*` branches and semver tags; also
+`workflow_call` and `workflow_dispatch`).
+
+## Conventions
+
+- Pin every `uses:` in an `action.yaml` to the full commit SHA, with the
+  version tag in a trailing `# vN` line
+- `.github/CODEOWNERS` routes every file to `@shikanime-labs/core`
 
 ## Commit Style
 
@@ -36,14 +71,13 @@ them to workflows as shown in README, then trigger via PR comments.
   parent key; a record literal once two or more keys share the parent, keys
   sorted
 - Keep Markdown lines wrapped at 80 columns and run `nix fmt` before shipping
-- Bot PRs: the reviewer takes the lead — the bot author never acts on
-  review comments, so apply the verdict at review time (merge clean PRs,
-  fix or close broken ones) instead of commenting and waiting.
+- Bot PRs: the reviewer takes the lead — the bot author never acts on review
+  comments, so apply the verdict at review time (merge clean PRs, fix or close
+  broken ones) instead of commenting and waiting.
 
 ## Environment
 
 This repository ships a `.envrc` for direnv. Run `direnv allow` once after
-cloning; direnv then loads the Nix flake dev shell automatically on every
-directory change (`.envrc` runs
-`use flake . --accept-flake-config --no-pure-eval`). Without direnv, enter
-the same shell manually with `nix develop`.
+cloning; when `nix` is on `PATH`, `.envrc` runs
+`use flake . --accept-flake-config --no-pure-eval` and loads the flake dev
+shell. Without direnv, enter the same shell manually with `nix develop`.
