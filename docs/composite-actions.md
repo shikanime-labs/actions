@@ -86,7 +86,7 @@ jobs:
     steps:
       - id: status
         if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
-        uses: shikanime-labs/actions/status@v10.1.0
+        uses: shikanime-labs/actions/status@<version>
         with:
           names: Integration
   nix:
@@ -117,7 +117,7 @@ branches and semver tags; also `workflow_call` and `workflow_dispatch`).
 Actions are referenced by org and release tag, e.g.:
 
 ```yaml
-- uses: shikanime-labs/actions/nix/setup@v9
+- uses: shikanime-labs/actions/nix/setup@<version>
   with:
     github-token: ${{ secrets.GITHUB_TOKEN }}
     cachix-name: my-cache
