@@ -5,35 +5,127 @@ integrations. Every action is a directory with an `action.yaml`, invoked
 directly from caller workflows; the calling workflow decides when it runs
 and passes its inputs.
 
-**Language:** Nix + JS/TS
+**Language:** YAML with Bash
 
-## Actions
+## Start here
 
-`docs/composite-actions.md` lists every action, the stack methods and the CI of
-this repository. Read it before you invoke, add or change an action, and update
-it in the same PR.
+The workflows of every repository call these actions by tag. A merge reaches none
+of them until there is a new tag, and then a mistake stops all their checks.
 
-## Conventions
+1. Start from the newest `main`:
 
-- Pin every `uses:` in an `action.yaml` to the full commit SHA, with the
-  version tag in a trailing `# vN` line
-- `.github/CODEOWNERS` routes every file to `@shikanime-labs/core`
+   ```sh
+   git fetch origin
+   git switch -c fix/<short-name> origin/main
+   ```
 
-## Commit Style
+   The name starts with `feat/`, `fix/`, `docs/`, `refactor/`, `test/`, `ci/`,
+   `build/`, `perf/` or `chore/`, in small letters. GitHub refuses others.
+   Without a network, start from what you have, and name that commit.
 
-- Plain-text capitalized title, no conventional-commit prefix
-- Body with labels: `Design:`, `Related:`, `Closes #`
-- Nix: dotted assignment (`a.b.c = v;`) for a single leaf under a shared
-  parent key; a record literal once two or more keys share the parent, keys
-  sorted
-- Keep Markdown lines wrapped at 80 columns and run `nix fmt` before shipping
-- Bot PRs: the reviewer takes the lead — the bot author never acts on review
-  comments, so apply the verdict at review time (merge clean PRs, fix or close
-  broken ones) instead of commenting and waiting.
+2. Get the tools with `direnv allow`, once, or with
+   `nix develop --accept-flake-config --no-pure-eval`. When one tool is still
+   missing, borrow it: `nix shell nixpkgs#<tool> -c <command>`.
 
-## Environment
+3. Read `docs/composite-actions.md`. It lists every action with its inputs and
+   outputs. Change it in the same pull request as the action.
 
-This repository ships a `.envrc` for direnv. Run `direnv allow` once after
-cloning; when `nix` is on `PATH`, `.envrc` runs
-`use flake . --accept-flake-config --no-pure-eval` and loads the flake dev
-shell. Without direnv, enter the same shell manually with `nix develop`.
+4. Look before you write. Search the name with `git grep -n "<name>"`, read the
+   whole file, then the closest file that does the same job, and copy its shape.
+
+5. Change only what the task asks for. One pull request has one subject.
+
+6. Run [Check](#check). Then read your own `git diff` once more.
+
+7. Open the pull request, and stop there. A person decides on the merge.
+
+**When you are not sure:**
+
+- Never make up a name, an option, a version or a path. Look it up in this
+  repository or in the documentation of the tool. If you can't find it, say so.
+- The same check fails twice for the same reason: stop. Report the command, its
+  last lines and what you tried.
+- The files don't look as the task or this file says: trust the files, and say
+  what differs.
+- Write only what you ran and saw. "Not checked" is a good answer.
+
+## Find the file
+
+| To change | Look in |
+| --- | --- |
+| an action | `<action>/action.yaml`, such as `status/action.yaml` |
+| an action for Nix, pnpm, Skaffold or Flux | `<tool>/<action>/action.yaml` |
+| the checks of this repository | `.github/workflows/` |
+| what the documentation says | `docs/composite-actions.md`, `README.md` |
+
+Copy the shape of `status/action.yaml` for a new action: inputs with a
+description, each given to the script through `env`, and outputs from a step.
+
+## Check
+
+```sh
+nix fmt               # run it again: the second run changes nothing
+nix flake check --accept-flake-config --no-pure-eval
+```
+
+This checks the format and the commit hooks. It doesn't run an action.
+Run the script of a changed step yourself, with its `INPUT_…` variables set and
+`GITHUB_OUTPUT=/tmp/output`, and say in the pull request what came out.
+
+## Commit and pull request
+
+```text
+Say what changes, capitalized, at most 72 characters
+
+Why it was needed, and what someone would not see in the diff. Lines of at
+most 80 characters.
+
+Related: #12
+```
+
+- Commit with `git commit -s`. It adds the `Signed-off-by` line, and the Git
+  hook refuses a commit without it. No `feat:` or `fix:` before the title. An
+  agent adds one `Co-authored-by` line below it, with its own name, and what else
+  its tool asks for.
+- A hook refuses the commit: fix what it names. Never use `--no-verify`.
+- Push with `git push -u origin HEAD`, then `gh pr create --base main`. The
+  title is the commit's. The body says why, what changes, what restarts or moves
+  when it's merged, and which checks you ran.
+- A draft skips nearly all checks. Mark it ready before you trust a green result.
+- `main` needs green checks and the approval of a code owner. There is no merge
+  queue.
+- A bot never answers comments. When you review its pull request, give the verdict
+  at once: approve a clean one, and fix or close a broken one.
+
+## Ask first
+
+Do none of these without a clear yes in this task:
+
+- Merge, push to `main`, force-push to a branch that isn't yours, or go around a
+  required check.
+- Delete data, or something that only looks unused. It may be kept on purpose.
+- Push a tag or make a release. Every repository gets it.
+- Remove or rename an action, an input or an output, or change a default. Each
+  is a break for who calls it.
+
+## Never
+
+- Commit a secret, or print one, not even a part of it.
+- Write `${{ inputs.… }}` inside a script. Hand it over through `env`, so that
+  nobody can slip a command in.
+- Name an action of others by tag alone. Write the full commit, with the tag
+  behind it: `uses: owner/name@<commit> # v1.2.3`.
+
+## Nix style
+
+- `a.b.c = v;` for one value below a shared key, and a record from two on, with
+  sorted keys.
+
+## Learn more
+
+- [Composite actions](docs/composite-actions.md)
+- [Development lifecycle](https://docs.shikanime.studio/contributing/lifecycle):
+  from an idea to what runs
+- [Checks](https://docs.shikanime.studio/contributing/ci): what GitHub runs, and
+  when
+- [Fix a failed check](https://docs.shikanime.studio/contributing/fix-a-failed-check)
