@@ -1,0 +1,71 @@
+name: Status
+description: Tell whether checks already passed on a commit
+inputs:
+  app:
+    default: github-actions
+    description: Slug of the GitHub App that must have reported the checks
+    required: false
+  conclusions:
+    default: success
+    description: Conclusions that count as passed, one per line
+    required: false
+  github-token:
+    default: ${{ github.token }}
+    description: The GitHub Token, with `checks:read`
+    required: false
+  names:
+    description: Names of the checks that must all have passed, one per line
+    required: true
+  ref:
+    default: ${{ github.sha }}
+    description: The commit SHA, branch or tag to look at
+    required: false
+  repo:
+    default: ${{ github.repository }}
+    description: The repository in owner/name format
+    required: false
+outputs:
+  passed:
+    description: Whether every check passed; false when the lookup fails
+    value: ${{ steps.status.outputs.passed || 'false' }}
+runs:
+  steps:
+    - id: status
+      continue-on-error: true
+      run: |
+        REF="$(jq -rn 'env.INPUT_REF | @uri')"
+        PASSED=""
+
+        while IFS= read -r NAME; do
+          [ -n "$NAME" ] || continue
+          PASSED="$(
+            gh api --method GET "repos/$INPUT_REPO/commits/$REF/check-runs" \
+              --raw-field check_name="$NAME" \
+              --field per_page=100 \
+              | jq '
+                (env.INPUT_CONCLUSIONS | split("\n") | map(select(. != ""))) as $conclusions
+                | any(
+                    .check_runs[];
+                    .app.slug == env.INPUT_APP
+                    and (.conclusion as $c | $conclusions | any(. == $c))
+                  )
+              '
+          )"
+          echo "$NAME: $PASSED"
+          [ "$PASSED" = "true" ] || break
+        done <<< "$INPUT_NAMES"
+
+        if [ -z "$PASSED" ]; then
+          echo "::error::no check name given"
+          exit 1
+        fi
+        echo "passed=$PASSED" >> "$GITHUB_OUTPUT"
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        INPUT_APP: ${{ inputs.app }}
+        INPUT_CONCLUSIONS: ${{ inputs.conclusions }}
+        INPUT_NAMES: ${{ inputs.names }}
+        INPUT_REF: ${{ inputs.ref }}
+        INPUT_REPO: ${{ inputs.repo }}
+  using: composite
