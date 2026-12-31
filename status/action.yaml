@@ -1,4 +1,4 @@
-name: Commit Checks
+name: Status
 description: Tell whether checks already passed on a commit
 inputs:
   app:
@@ -27,10 +27,10 @@ inputs:
 outputs:
   passed:
     description: Whether every check passed; false when the lookup fails
-    value: ${{ steps.checks.outputs.passed || 'false' }}
+    value: ${{ steps.status.outputs.passed || 'false' }}
 runs:
   steps:
-    - id: checks
+    - id: status
       continue-on-error: true
       run: |
         REF="$(jq -rn 'env.INPUT_REF | @uri')"

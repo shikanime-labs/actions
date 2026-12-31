@@ -58,9 +58,9 @@ PR-operation actions carry no signing inputs.
 | `nix/setup-packages-jobs` | Builds a `{ system, runner, name }` matrix for package builds. Fails the job when `nix flake show` fails or prints nothing; a flake without `packages` for the configured systems yields an empty matrix with `continue=false` |
 | `nix/integration` | Builds a flake target; uploads NixOS image artifacts when present |
 
-## Commit checks
+## Status
 
-`commit-checks` tells whether checks already passed on a commit, so that a
+`status` tells whether checks already passed on a commit, so that a
 workflow can skip work that another one has done. It outputs `passed`, which is
 `false` when a check is missing or the lookup fails. The job needs
 `checks: read`.
@@ -82,11 +82,11 @@ jobs:
       checks: read
     runs-on: ubuntu-slim
     outputs:
-      passed: ${{ steps.checks.outputs.passed }}
+      passed: ${{ steps.status.outputs.passed }}
     steps:
-      - id: checks
+      - id: status
         if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
-        uses: shikanime-labs/actions/commit-checks@v10.1.0
+        uses: shikanime-labs/actions/status@v10.1.0
         with:
           names: Integration
   nix:
