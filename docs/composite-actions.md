@@ -58,6 +58,43 @@ PR-operation actions carry no signing inputs.
 | `nix/setup-packages-jobs` | Builds a `{ system, runner, name }` matrix for package builds. Fails the job when `nix flake show` fails or prints nothing; a flake without `packages` for the configured systems yields an empty matrix with `continue=false` |
 | `nix/integration` | Builds a flake target; uploads NixOS image artifacts when present |
 
+## Commit checks
+
+`commit-checks` tells whether checks already passed on a commit, so that a
+workflow can skip work that another one has done. It outputs `passed`, which is
+`false` when a check is missing or the lookup fails. The job needs
+`checks: read`.
+
+| Input | Purpose | Default |
+| ----- | ------- | ------- |
+| `names` | Checks that must all have passed, one per line | required |
+| `ref` | Commit SHA, branch or tag | the commit of the run |
+| `repo` | Repository in `owner/name` format | the repository of the run |
+| `app` | GitHub App that must have reported the checks | `github-actions` |
+| `conclusions` | Conclusions that count as passed, one per line | `success` |
+
+For example, to build on `main` only what the merge queue didn't build:
+
+```yaml
+jobs:
+  merge-queue:
+    permissions:
+      checks: read
+    runs-on: ubuntu-slim
+    outputs:
+      passed: ${{ steps.checks.outputs.passed }}
+    steps:
+      - id: checks
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+        uses: shikanime-labs/actions/commit-checks@v10.1.0
+        with:
+          names: Integration
+  nix:
+    if: ${{ needs.merge-queue.outputs.passed != 'true' }}
+    needs:
+      - merge-queue
+```
+
 ## Build-tool integrations
 
 | Action | Purpose |
