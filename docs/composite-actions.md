@@ -76,6 +76,57 @@ jobs:
       - status
 ```
 
+## Risk
+
+`risk` tells how risky a merge is, so that the merge queue can leave heavy tests
+of a low-risk one to `main`. It outputs `level`, which is `low` only when all of
+this is true, and `high` otherwise, also when something can't be read:
+
+- Every path that the merge changes matches a line of `low`, renamed ones with
+  both names.
+- The pull request has none of the `labels`. A label only ever raises the level:
+  `risk:low` changes nothing.
+- The last run of `workflow` on the default branch passed. Cancelled runs don't
+  count.
+
+Outside a merge queue it is `high`. The job needs `actions: read`,
+`contents: read` and `pull-requests: read`.
+
+| Input | Purpose | Default |
+| ----- | ------- | ------- |
+| `low` | Regular expressions for whole paths, one per line | required |
+| `labels` | Labels that make it high, one per line | `risk:high`, `risk:medium` |
+| `workflow` | Workflow that runs the heavy tests on the default branch | `release.yaml` |
+| `base`, `head` | Commits to compare | those of the merge queue |
+| `pull-request` | Number of the pull request | that of the merge queue |
+
+For example, in the workflow of the merge queue:
+
+```yaml
+jobs:
+  risk:
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
+    runs-on: ubuntu-slim
+    outputs:
+      level: ${{ steps.risk.outputs.level }}
+    steps:
+      - id: risk
+        uses: shikanime-labs/actions/risk@<version>
+        with:
+          low: |
+            docs/.*
+            apps/[^/]+/src/.*
+```
+
+Two checks then stand for two things. `Integration`, which the rule of `main`
+requires, passes when every test that the level asks for passed. A second one,
+`Full tests`, passes only when all of them ran. `release.yaml` gives
+`Full tests` to `status`, so `main` runs what the queue left out, and `promote`
+waits for it.
+
 ## Promote
 
 `promote` moves a branch forward to a commit, so that what deploys from it goes

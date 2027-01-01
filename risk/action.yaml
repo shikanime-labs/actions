@@ -1,0 +1,109 @@
+name: Risk
+description: Tell how risky a merge is, so that the queue can leave heavy tests to main
+inputs:
+  base:
+    default: ${{ github.event.merge_group.base_sha }}
+    description: The commit SHA to compare with
+    required: false
+  github-token:
+    default: ${{ github.token }}
+    description: The GitHub Token, with `actions:read`, `contents:read` and `pull-requests:read`
+    required: false
+  head:
+    default: ${{ github.event.merge_group.head_sha }}
+    description: The commit SHA to look at
+    required: false
+  labels:
+    default: |
+      risk:high
+      risk:medium
+    description: Labels that make a pull request high risk whatever it changes, one per line
+    required: false
+  low:
+    description: Regular expressions, one per line. A merge is low risk when each path it changes matches one as a whole
+    required: true
+  pull-request:
+    default: ""
+    description: The number of the pull request; the one of the merge queue when empty
+    required: false
+  workflow:
+    default: release.yaml
+    description: Workflow that runs the heavy tests on the default branch. Everything is high risk while its last run there failed
+    required: false
+outputs:
+  level:
+    description: "`low` or `high`; `high` when anything can't be read"
+    value: ${{ steps.risk.outputs.level || 'high' }}
+runs:
+  steps:
+    - id: risk
+      continue-on-error: true
+      run: |
+        finish() {
+          echo "$1: $2"
+          echo "level=$1" >> "$GITHUB_OUTPUT"
+          exit 0
+        }
+
+        NUMBER="$INPUT_PULL_REQUEST"
+        if [ -z "$NUMBER" ] && [[ "$GITHUB_REF" =~ /pr-([0-9]+)-[0-9a-f]+$ ]]; then
+          NUMBER="${BASH_REMATCH[1]}"
+        fi
+        if [ -z "$INPUT_BASE" ] || [ -z "$INPUT_HEAD" ] || [ -z "$NUMBER" ]; then
+          finish high "not a merge queue"
+        fi
+
+        LABEL="$(
+          gh api "repos/$GITHUB_REPOSITORY/pulls/$NUMBER" | jq -r '
+            (env.INPUT_LABELS | split("\n") | map(select(. != ""))) as $labels
+            | first(.labels[].name | select(. as $name | $labels | any(. == $name)))
+              // ""
+          '
+        )"
+        [ -z "$LABEL" ] || finish high "label $LABEL"
+
+        BRANCH="$(gh api "repos/$GITHUB_REPOSITORY" --jq .default_branch)"
+        LAST="$(
+          gh api --method GET \
+            "repos/$GITHUB_REPOSITORY/actions/workflows/$INPUT_WORKFLOW/runs" \
+            --raw-field branch="$BRANCH" \
+            --raw-field event=push \
+            --raw-field status=completed \
+            --field per_page=50 \
+            --jq 'first(
+              .workflow_runs[].conclusion
+              | select(. != "cancelled" and . != "skipped")
+            ) // "unknown"'
+        )"
+        [ "$LAST" = "success" ] \
+          || finish high "the last run of $INPUT_WORKFLOW on $BRANCH: $LAST"
+
+        # A path that the list doesn't know is high risk, and so is a comparison
+        # that GitHub cut, which it does at 300 files.
+        OTHER="$(
+          gh api "repos/$GITHUB_REPOSITORY/compare/$INPUT_BASE...$INPUT_HEAD" | jq -r '
+            (env.INPUT_LOW | split("\n") | map(select(. != ""))) as $low
+            | if (.files | length) == 0 then "nothing to compare"
+              elif (.files | length) >= 300 then "300 files or more"
+              else first(
+                .files[] | .filename, (.previous_filename // empty)
+                | select(
+                    . as $path | $low | any(. as $re | $path | test("^(?:\($re))$"))
+                    | not
+                  )
+              ) // ""
+              end
+          '
+        )"
+        [ -z "$OTHER" ] || finish high "$OTHER"
+        finish low "every path is on the list"
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        INPUT_BASE: ${{ inputs.base }}
+        INPUT_HEAD: ${{ inputs.head }}
+        INPUT_LABELS: ${{ inputs.labels }}
+        INPUT_LOW: ${{ inputs.low }}
+        INPUT_PULL_REQUEST: ${{ inputs.pull-request }}
+        INPUT_WORKFLOW: ${{ inputs.workflow }}
+  using: composite
