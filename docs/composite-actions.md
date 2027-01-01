@@ -32,6 +32,8 @@ plus `gpg-private-key`/`gpg-passphrase` import a GPG key (via
 | `nix/setup` | Installs Nix (`cachix/install-nix-action`), configures Cachix, optionally sets up QEMU. `extra-platforms` accepts `amd64`/`arm64` and configures QEMU plus Nix `extra-platforms`; `extra-config` passes raw Nix config (e.g. `extra-system-features = kvm`). On Linux runners, `purge-level` sets the runner purge depth and defaults to `none`. The values `holster`, `carve`, `cleave` and `rampage` run `wimpysworld/nothing-but-nix` before the Nix install. `compression` defaults to `none` and sets the Btrfs compression for `/nix` on that step. Cachix pushes run in store-scan mode (`useDaemon: false`): the daemon's post-stop upload races job teardown and silently drops multi-GB paths, so the step scans the store and waits for the uploads before it ends. A failed upload does not fail the job. |
 | `nix/setup-checks-jobs` | Builds a `{ system, runner }` matrix for checks from a `systems` map. Fails the job when `nix flake show` fails or prints nothing; a flake without `checks` for the configured systems yields an empty matrix with `continue=false` |
 | `nix/setup-packages-jobs` | Builds a `{ system, runner, name }` matrix for package builds. Fails the job when `nix flake show` fails or prints nothing; a flake without `packages` for the configured systems yields an empty matrix with `continue=false` |
+| `nix/setup-tests-jobs` | Lists the checks whose name matches `pattern` and that the Cachix cache `cachix-name` doesn't hold yet, as a JSON array of names in `matrix`, with `continue`. A test that passed with the same sources is left out. Fails the job when the flake doesn't evaluate |
+| `nix/test` | Builds one test given as `installable`, uploads its `report` also when it fails, and pushes the result to `cachix-name` so that `nix/setup-tests-jobs` leaves it out next time. `dependencies` names an installable to fetch first, tried three times. Run `nix/setup` before it, with the `extra-config` that the test needs |
 | `nix/integration` | Builds a flake target; uploads NixOS image artifacts when present |
 
 ## Status
@@ -53,7 +55,7 @@ For example, to build on `main` only what the merge queue didn't build:
 
 ```yaml
 jobs:
-  merge-queue:
+  status:
     permissions:
       checks: read
     runs-on: ubuntu-slim
@@ -66,9 +68,9 @@ jobs:
         with:
           names: Integration
   nix:
-    if: ${{ needs.merge-queue.outputs.passed != 'true' }}
+    if: ${{ needs.status.outputs.passed != 'true' }}
     needs:
-      - merge-queue
+      - status
 ```
 
 ## Promote
@@ -92,7 +94,7 @@ jobs:
   promote:
     if: ${{ github.ref == 'refs/heads/main' && !failure() && !cancelled() }}
     needs:
-      - merge-queue
+      - status
       - nix
     permissions:
       contents: write

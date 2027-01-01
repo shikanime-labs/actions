@@ -1,0 +1,71 @@
+name: Nix Test
+description: Run a test of a flake, keep its report, and remember that it passed
+inputs:
+  name:
+    description: Name of the uploaded report
+    required: true
+  cachix-auth-token:
+    default: ""
+    description: Cachix auth token; without it, a passed test isn't remembered
+    required: false
+  cachix-name:
+    default: ""
+    description: Cachix cache that remembers the tests that passed
+    required: false
+  dependencies:
+    default: ""
+    description: Installable with the downloads of the test, fetched first and tried three times
+    required: false
+  installable:
+    description: What to build, such as .#checks.x86_64-linux.unit-tests
+    required: true
+  report:
+    default: playwright-report
+    description: Directory of the report in the result, or in the build when the test fails
+    required: false
+runs:
+  steps:
+    - if: ${{ inputs.dependencies != '' }}
+      run: |
+        for _ in 1 2 3; do
+          nix build --accept-flake-config --no-pure-eval --keep-going \
+            --max-silent-time 60 --no-link "$INPUT_DEPENDENCIES" && break
+        done
+      shell: bash
+      env:
+        INPUT_DEPENDENCIES: ${{ inputs.dependencies }}
+    - run: |
+        nix build --accept-flake-config --no-pure-eval --print-build-logs \
+          --keep-failed "$INPUT_INSTALLABLE"
+      shell: bash
+      env:
+        INPUT_INSTALLABLE: ${{ inputs.installable }}
+    - if: ${{ inputs.cachix-name != '' && inputs.cachix-auth-token != '' }}
+      continue-on-error: true
+      run: |
+        nix run --accept-flake-config --inputs-from . nixpkgs#cachix -- \
+          push "$INPUT_CACHIX_NAME" "$(readlink --canonicalize result)"
+      shell: bash
+      env:
+        CACHIX_AUTH_TOKEN: ${{ inputs.cachix-auth-token }}
+        INPUT_CACHIX_NAME: ${{ inputs.cachix-name }}
+    - if: ${{ !cancelled() }}
+      run: |
+        if [ -d "result/$INPUT_REPORT" ]; then
+          cp --recursive --dereference "result/$INPUT_REPORT" .
+        elif [ ! -e result ]; then
+          sudo cp --recursive \
+            /nix/var/nix/builds/*/build/"$INPUT_REPORT" . || true
+          sudo chown --recursive "$USER" "$INPUT_REPORT" || true
+        fi
+      shell: bash
+      env:
+        INPUT_REPORT: ${{ inputs.report }}
+    - if: ${{ !cancelled() }}
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+      with:
+        name: ${{ inputs.name }}
+        if-no-files-found: ignore
+        path: ${{ inputs.report }}
+        retention-days: 7
+  using: composite
