@@ -27,98 +27,13 @@ outputs:
 runs:
   steps:
     - id: matrix
-      run: |
-        MATRIX="[]"
-        CONTINUE="false"
-
-        list_packages() {
-          if [ -z "$INPUT_CACHIX_NAME" ]; then
-            nix flake show --json --all-systems --accept-flake-config --no-pure-eval
-            return
-          fi
-
-          local packages='{}' system systems paths name path
-          systems="$(
-            nix eval --json --accept-flake-config --no-pure-eval .#packages --apply '
-              packages: builtins.filter (system: packages ? ${system}) (
-                builtins.concatLists (
-                  builtins.attrValues (builtins.fromJSON (builtins.getEnv "INPUT_SYSTEMS"))
-                )
-              )
-            '
-          )" || return
-          for system in $(jq -r '.[]' <<< "$systems"); do
-            if ! paths="$(
-              nix eval --json --accept-flake-config --no-pure-eval \
-                ".#packages.$system" --apply '
-                  packages: builtins.mapAttrs (_: package: package.outPath) (
-                    builtins.removeAttrs packages (
-                      builtins.fromJSON (builtins.getEnv "INPUT_EXCLUDES")
-                    )
-                  )
-                '
-            )"; then
-              echo "::warning::can't compare $system with the cache, so all its packages are listed" >&2
-              paths="$(
-                nix eval --json --accept-flake-config --no-pure-eval \
-                  ".#packages.$system" --apply 'builtins.mapAttrs (_: _: "")'
-              )" || return
-            fi
-            while IFS=$'\t' read -r name path; do
-              [ -n "$name" ] || continue
-              if [ -n "$path" ] \
-                && nix path-info --store "https://$INPUT_CACHIX_NAME.cachix.org" \
-                  "$path" >/dev/null 2>&1; then
-                echo "$name for $system is in the cache." >&2
-              else
-                echo "$name for $system is left to build." >&2
-                packages="$(
-                  jq -c --arg system "$system" --arg name "$name" \
-                    '.[$system][$name] = {}' <<< "$packages"
-                )"
-              fi
-            done <<< "$(jq -r 'to_entries[] | [.key, .value] | @tsv' <<< "$paths")"
-          done
-          jq -c '{packages: .}' <<< "$packages"
-        }
-
-        if ! JSON="$(list_packages)"; then
-          echo "::error::the packages of the flake can't be listed"
-          exit 1
-        elif [ -z "$JSON" ] || [ "$JSON" = "null" ]; then
-          echo "::error::the list of packages is empty"
-          exit 1
-        else
-          MATRIX="$(
-            jq -c '
-              (.packages // {})
-              | to_entries
-              | (env.INPUT_SYSTEMS | fromjson) as $systems
-              | ($systems | to_entries) as $pairs
-              | ($pairs
-                 | reduce .[] as $p ({}; . + ($p.value | reduce .[] as $s ({}; . + {($s): $p.key})))
-                ) as $sys2runner
-              | map(select(.key as $s | $sys2runner | has($s)))
-              | reduce .[] as $entry ([]; . += (
-                    ( ($entry.value | keys)
-                      | (env.INPUT_EXCLUDES | fromjson) as $excludes
-                      | map(select(. as $name | $excludes | index($name) | not))
-                    )
-                    | map({
-                        system: $entry.key,
-                        runner: ($sys2runner[$entry.key] // "ubuntu-latest"),
-                        name: .
-                      })
-                  ))
-            ' <<< "$JSON"
-          )"
-          CONTINUE=$([ "$MATRIX" = "[]" ] && echo "false" || echo "true")
-        fi
-
-        echo "matrix=$MATRIX" >> "$GITHUB_OUTPUT"
-        echo "continue=$CONTINUE" >> "$GITHUB_OUTPUT"
-      shell: bash
+      uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
+      with:
+        script: |
+          const { main } = require(`${process.env.ACTION_PATH}/packages.js`)
+          await main({ core, exec })
       env:
+        ACTION_PATH: ${{ github.action_path }}
         INPUT_CACHIX_NAME: ${{ inputs.cachix-name }}
         INPUT_EXCLUDES: ${{ inputs.excludes }}
         INPUT_SYSTEMS: ${{ inputs.systems }}

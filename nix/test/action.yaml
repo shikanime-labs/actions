@@ -26,40 +26,41 @@ inputs:
 runs:
   steps:
     - if: ${{ inputs.dependencies != '' }}
-      run: |
-        for _ in 1 2 3; do
-          nix build --accept-flake-config --no-pure-eval --keep-going \
-            --max-silent-time 60 --no-link "$INPUT_DEPENDENCIES" && break
-        done
-      shell: bash
+      uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
+      with:
+        script: |
+          const { fetchDependencies } = require(`${process.env.ACTION_PATH}/test.js`)
+          await fetchDependencies({ exec })
       env:
+        ACTION_PATH: ${{ github.action_path }}
         INPUT_DEPENDENCIES: ${{ inputs.dependencies }}
-    - run: |
-        nix build --accept-flake-config --no-pure-eval --print-build-logs \
-          --keep-failed "$INPUT_INSTALLABLE"
-      shell: bash
+    - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
+      with:
+        script: |
+          const { build } = require(`${process.env.ACTION_PATH}/test.js`)
+          await build({ exec })
       env:
+        ACTION_PATH: ${{ github.action_path }}
         INPUT_INSTALLABLE: ${{ inputs.installable }}
     - if: ${{ inputs.cachix-name != '' && inputs.cachix-auth-token != '' }}
       continue-on-error: true
-      run: |
-        nix run --accept-flake-config --inputs-from . nixpkgs#cachix -- \
-          push "$INPUT_CACHIX_NAME" "$(readlink --canonicalize result)"
-      shell: bash
+      uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
+      with:
+        script: |
+          const { push } = require(`${process.env.ACTION_PATH}/test.js`)
+          await push({ exec })
       env:
+        ACTION_PATH: ${{ github.action_path }}
         CACHIX_AUTH_TOKEN: ${{ inputs.cachix-auth-token }}
         INPUT_CACHIX_NAME: ${{ inputs.cachix-name }}
     - if: ${{ !cancelled() }}
-      run: |
-        if [ -d "result/$INPUT_REPORT" ]; then
-          cp --recursive --dereference "result/$INPUT_REPORT" .
-        elif [ ! -e result ]; then
-          sudo cp --recursive \
-            /nix/var/nix/builds/*/build/"$INPUT_REPORT" . || true
-          sudo chown --recursive "$USER" "$INPUT_REPORT" || true
-        fi
-      shell: bash
+      uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
+      with:
+        script: |
+          const { report } = require(`${process.env.ACTION_PATH}/test.js`)
+          await report({ exec })
       env:
+        ACTION_PATH: ${{ github.action_path }}
         INPUT_REPORT: ${{ inputs.report }}
     - if: ${{ !cancelled() }}
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

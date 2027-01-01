@@ -75,7 +75,7 @@
       perSystem = { pkgs, ... }: {
         checks.unit-tests = pkgs.runCommand "unit-tests" { nativeBuildInputs = [ pkgs.nodejs ]; } ''
           cd ${./.}
-          node --test
+          node --test '**/*.test.js'
           touch "$out"
         '';
 

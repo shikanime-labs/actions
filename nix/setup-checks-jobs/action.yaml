@@ -19,38 +19,12 @@ outputs:
 runs:
   steps:
     - id: matrix
-      run: |
-        MATRIX="[]"
-        CONTINUE="false"
-
-        if ! JSON="$(nix flake show --json --all-systems --accept-flake-config --no-pure-eval)"; then
-          echo "::error::nix flake show failed"
-          exit 1
-        elif [ -z "$JSON" ] || [ "$JSON" = "null" ]; then
-          echo "::error::nix flake show returned empty output"
-          exit 1
-        else
-          MATRIX="$(
-            jq -c '
-              (.checks // {}) as $root
-              | ($root | keys) as $available
-              | (env.INPUT_SYSTEMS | fromjson) as $systems
-              | ($systems | to_entries)
-              | map(. as $pair
-                    | ($pair.value
-                       | map(select(. as $s | $available | index($s)))
-                       | map({system: ., runner: $pair.key})
-                      )
-                  )
-              | flatten
-            ' <<< "$JSON"
-          )"
-          CONTINUE=$([ "$MATRIX" = "[]" ] && echo "false" || echo "true")
-        fi
-
-        echo "matrix=$MATRIX" >> "$GITHUB_OUTPUT"
-        echo "continue=$CONTINUE" >> "$GITHUB_OUTPUT"
-      shell: bash
+      uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
+      with:
+        script: |
+          const { main } = require(`${process.env.ACTION_PATH}/checks.js`)
+          await main({ core, exec })
       env:
+        ACTION_PATH: ${{ github.action_path }}
         INPUT_SYSTEMS: ${{ inputs.systems }}
   using: composite

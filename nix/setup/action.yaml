@@ -40,42 +40,20 @@ runs:
       uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4
       with:
         platforms: ${{ inputs.extra-platforms }}
-    - id: extra-platforms-config
+    - id: platforms
       if: ${{ inputs.extra-platforms != '' }}
-      run: |
-        NIX_PLATFORMS=""
-
-        IFS=',' read -ra parts <<<"$INPUT_EXTRA_PLATFORMS"
-        for part in "${parts[@]}"; do
-          p="$(echo "$part" | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
-          if [ -z "$p" ]; then
-            continue
-          fi
-
-          case "$p" in
-            amd64)
-              NIX_PLATFORMS="$NIX_PLATFORMS x86_64-linux"
-              ;;
-            arm64)
-              NIX_PLATFORMS="$NIX_PLATFORMS aarch64-linux"
-              ;;
-            *)
-              echo "::warning::unsupported platform: $p"
-              ;;
-          esac
-        done
-
-        NIX_PLATFORMS="$(echo "$NIX_PLATFORMS" | xargs)"
-        if [[ -n "$NIX_PLATFORMS" ]]; then
-          echo "nix-config=extra-platforms = $NIX_PLATFORMS" >> "$GITHUB_OUTPUT"
-        fi
-      shell: bash
+      uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
+      with:
+        script: |
+          const { main } = require(`${process.env.ACTION_PATH}/platforms.js`)
+          await main({ core })
       env:
+        ACTION_PATH: ${{ github.action_path }}
         INPUT_EXTRA_PLATFORMS: ${{ inputs.extra-platforms }}
     - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32
       with:
         extra_nix_config: |
-          ${{ steps.extra-platforms-config.outputs.nix-config }}
+          ${{ steps.platforms.outputs.nix-config }}
           ${{ inputs.extra-config }}
         github_access_token: ${{ inputs.github-token }}
     - continue-on-error: true

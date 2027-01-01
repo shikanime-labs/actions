@@ -11,23 +11,13 @@ inputs:
     required: false
 runs:
   steps:
-    - run: corepack pnpm install --frozen-lockfile
-      shell: bash
-    - env:
+    - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
+      with:
+        script: |
+          const { main } = require(`${process.env.ACTION_PATH}/stages.js`)
+          await main({ exec })
+      env:
+        ACTION_PATH: ${{ github.action_path }}
         INPUT_RECURSIVE: ${{ inputs.recursive }}
         INPUT_STAGES: ${{ inputs.stages }}
-      run: |
-        STAGES="$(printf '%s' "$INPUT_STAGES" | jq -r '.[]')"
-
-        args=()
-        if [ "$INPUT_RECURSIVE" = "true" ]; then
-          args+=(--recursive)
-        fi
-
-        # A loop that reads the stages would share its input with them.
-        mapfile -t stages <<< "$STAGES"
-        for stage in "${stages[@]}"; do
-          corepack pnpm "${args[@]}" run --if-present "$stage"
-        done
-      shell: bash
   using: composite
