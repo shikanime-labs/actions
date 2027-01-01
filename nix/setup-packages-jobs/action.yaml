@@ -31,9 +31,13 @@ runs:
         MATRIX="[]"
         CONTINUE="false"
 
+        list_all() {
+          nix flake show --json --all-systems --accept-flake-config --no-pure-eval
+        }
+
         list_packages() {
           if [ -z "$INPUT_CACHIX_NAME" ]; then
-            nix flake show --json --all-systems --accept-flake-config --no-pure-eval
+            list_all
             return
           fi
 
@@ -46,7 +50,7 @@ runs:
                 )
               )
             '
-          )" || return
+          )" || { list_all; return; }
           for system in $(jq -r '.[]' <<< "$systems"); do
             if ! paths="$(
               nix eval --json --accept-flake-config --no-pure-eval \
