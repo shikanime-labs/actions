@@ -55,7 +55,7 @@ For example, to build on `main` only what the merge queue didn't build:
 
 ```yaml
 jobs:
-  merge-queue:
+  status:
     permissions:
       checks: read
     runs-on: ubuntu-slim
@@ -68,9 +68,9 @@ jobs:
         with:
           names: Integration
   nix:
-    if: ${{ needs.merge-queue.outputs.passed != 'true' }}
+    if: ${{ needs.status.outputs.passed != 'true' }}
     needs:
-      - merge-queue
+      - status
 ```
 
 ## Promote
@@ -94,7 +94,7 @@ jobs:
   promote:
     if: ${{ github.ref == 'refs/heads/main' && !failure() && !cancelled() }}
     needs:
-      - merge-queue
+      - status
       - nix
     permissions:
       contents: write
