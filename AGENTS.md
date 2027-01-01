@@ -4,7 +4,7 @@ Composite GitHub Actions for Nix CI setup, build tools and releases. Every
 action is a directory with an `action.yaml`, invoked directly from caller
 workflows; the calling workflow decides when it runs and passes its inputs.
 
-**Language:** YAML with Bash, and JavaScript where an action only talks to GitHub
+**Language:** YAML, with the scripts in JavaScript
 
 ## Start here
 
@@ -55,10 +55,16 @@ of them until there is a new tag, and then a mistake stops all their checks.
 | an action | `<action>/action.yaml`, such as `status/action.yaml` |
 | an action for Nix, pnpm or Skaffold | `<tool>/<action>/action.yaml` |
 | the checks of this repository | `.github/workflows/` |
+| what several scripts share | `lib/` |
 | what the documentation says | `docs/composite-actions.md`, `README.md` |
 
-Copy the shape of `status/action.yaml` for a new action: inputs with a
+Copy the shape of `skaffold/setup-profiles-jobs` for a new action: inputs with a
 description, each given to the script through `env`, and outputs from a step.
+The script is a `.js` file beside `action.yaml` that exports functions, and
+`actions/github-script` calls them with `core` and `exec`. Beside it, a
+`.spec.js` file tests it with Vitest and the stand-ins of `lib/testing.js`.
+Start commands with `lib/process.js`, which keeps the token of
+`actions/github-script` from them.
 
 ## Check
 
@@ -67,10 +73,13 @@ nix fmt               # run it again: the second run changes nothing
 nix flake check --accept-flake-config --no-pure-eval
 ```
 
-This checks the format, the commit hooks and the tests of `promote` and
-`status`, which `node --test` runs alone. It doesn't run an action. Run the Bash
-script of a changed step yourself, with its `INPUT_…` variables set and
-`GITHUB_OUTPUT=/tmp/output`, and say in the pull request what came out.
+This checks the format, the commit hooks and the unit tests, which `pnpm test`
+runs alone. The tests run no real command. Try a changed script yourself on a
+repository that uses it, and say in the pull request what came out.
+
+The unit tests run while Nix builds the package of `flake.nix`. After a change
+to `pnpm-lock.yaml`, set its `hash` to `""`, run the check again, and copy the
+hash that Nix got.
 
 ## Commit and pull request
 

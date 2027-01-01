@@ -14,20 +14,14 @@ inputs:
     required: false
 runs:
   steps:
-    - id: platform
-      run: |
-        SKAFFOLD_PLATFORM="$(printf '%s' "$INPUT_PLATFORMS" | jq -r 'join(",")')"
-        echo "platform=$SKAFFOLD_PLATFORM" >> "$GITHUB_OUTPUT"
-      shell: bash
+    - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
+      with:
+        script: |
+          const { main } = await import(`${process.env.ACTION_PATH}/skaffold.js`)
+          await main({ exec })
       env:
+        ACTION_PATH: ${{ github.action_path }}
         INPUT_PLATFORMS: ${{ inputs.platforms }}
-    - run: |
-        skaffold config set --global collect-metrics false
-        skaffold build
-        skaffold render >/dev/null
-      shell: bash
-      env:
-        SKAFFOLD_PLATFORM: ${{ steps.platform.outputs.platform }}
-        SKAFFOLD_PROFILE: ${{ inputs.profile }}
-        SKAFFOLD_PUSH: ${{ inputs.push }}
+        INPUT_PROFILE: ${{ inputs.profile }}
+        INPUT_PUSH: ${{ inputs.push }}
   using: composite

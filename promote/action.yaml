@@ -46,7 +46,7 @@ runs:
       with:
         github-token: ${{ github.token }}
         script: |
-          const { main } = require(`${process.env.ACTION_PATH}/promote.js`)
+          const { main } = await import(`${process.env.ACTION_PATH}/promote.js`)
           const writer = getOctokit(process.env.WRITER_TOKEN)
           await main({ context, core, reader: github, writer })
       env:

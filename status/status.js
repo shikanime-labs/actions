@@ -35,4 +35,4 @@ const main = async ({ context, core, github }) => {
   core.setOutput("passed", result);
 };
 
-module.exports = { lines, main, passed };
+export { lines, main, passed };

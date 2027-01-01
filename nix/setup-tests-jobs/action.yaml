@@ -23,38 +23,13 @@ outputs:
 runs:
   steps:
     - id: matrix
-      run: |
-        PATTERN="$(jq -rn 'env.INPUT_PATTERN | @json | gsub("\\$"; "\\$")')"
-        CHECKS="$(
-          nix eval --json --accept-flake-config --no-pure-eval \
-            ".#checks.$INPUT_SYSTEM" --apply "
-              checks: builtins.mapAttrs (_: check: check.outPath) (
-                builtins.removeAttrs checks (
-                  builtins.filter
-                    (name: builtins.match $PATTERN name == null)
-                    (builtins.attrNames checks)
-                )
-              )
-            "
-        )"
-
-        MATRIX="[]"
-        while IFS=$'\t' read -r NAME OUT_PATH; do
-          [ -n "$NAME" ] || continue
-          if [ -n "$INPUT_CACHIX_NAME" ] \
-            && nix path-info --store "https://$INPUT_CACHIX_NAME.cachix.org" \
-              "$OUT_PATH" >/dev/null 2>&1; then
-            echo "$NAME has passed with the same sources."
-          else
-            echo "$NAME is left to run."
-            MATRIX="$(jq -c --arg name "$NAME" '. + [$name]' <<< "$MATRIX")"
-          fi
-        done <<< "$(jq -r 'to_entries[] | [.key, .value] | @tsv' <<< "$CHECKS")"
-
-        echo "matrix=$MATRIX" >> "$GITHUB_OUTPUT"
-        echo "continue=$([ "$MATRIX" = "[]" ] && echo "false" || echo "true")" >> "$GITHUB_OUTPUT"
-      shell: bash
+      uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
+      with:
+        script: |
+          const { main } = await import(`${process.env.ACTION_PATH}/tests.js`)
+          await main({ core, exec })
       env:
+        ACTION_PATH: ${{ github.action_path }}
         INPUT_CACHIX_NAME: ${{ inputs.cachix-name }}
         INPUT_PATTERN: ${{ inputs.pattern }}
         INPUT_SYSTEM: ${{ inputs.system }}

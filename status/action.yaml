@@ -24,7 +24,7 @@ runs:
       with:
         github-token: ${{ inputs.github-token }}
         script: |
-          const { main } = require(`${process.env.ACTION_PATH}/status.js`)
+          const { main } = await import(`${process.env.ACTION_PATH}/status.js`)
           await main({ context, core, github })
       env:
         ACTION_PATH: ${{ github.action_path }}

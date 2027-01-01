@@ -10,22 +10,11 @@ outputs:
 runs:
   steps:
     - id: matrix
-      run: |
-        FILE="skaffold.yaml"
-        MATRIX="[]"
-        CONTINUE="false"
-
-        if [ ! -f "$FILE" ]; then
-          echo "::warning::skaffold.yaml not found at: $FILE"
-        else
-          RESULT="$(yq -o=json -I=0 '.profiles // [] | map({"name": .name})' "$FILE")"
-          if [ -n "$RESULT" ] && [ "$RESULT" != "null" ]; then
-            MATRIX="$RESULT"
-          fi
-        fi
-
-        CONTINUE=$([ "$MATRIX" = "[]" ] && echo "false" || echo "true")
-        echo "matrix=$MATRIX" >> "$GITHUB_OUTPUT"
-        echo "continue=$CONTINUE" >> "$GITHUB_OUTPUT"
-      shell: bash
+      uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
+      with:
+        script: |
+          const { main } = await import(`${process.env.ACTION_PATH}/profiles.js`)
+          await main({ core, exec })
+      env:
+        ACTION_PATH: ${{ github.action_path }}
   using: composite

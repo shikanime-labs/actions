@@ -2,25 +2,11 @@ name: Setup direnv
 description: Allow .envrc and export its environment to GitHub Actions
 runs:
   steps:
-    - run: |
-        locked() {
-          nix "$1" --accept-flake-config --inputs-from . "${@:2}"
-        }
-
-        export DIRENV_CONFIG="$(mktemp -d)"
-        NIX_DIRENV="$(locked build nixpkgs#nix-direnv --no-link --print-out-paths)"
-        echo "source \"$NIX_DIRENV/share/nix-direnv/direnvrc\"" > "$DIRENV_CONFIG/direnvrc"
-
-        locked run nixpkgs#direnv -- allow .
-        JSON="$(locked run nixpkgs#direnv -- export json)"
-        jq -r '
-          to_entries[]
-          | select(.value != null and .key != "PATH")
-          | select(.value | tostring | contains("EOF_") | not)
-          | "\(.key)<<EOF_\(.key)\n\(.value)\nEOF_\(.key)"
-        ' <<< "$JSON" >> "$GITHUB_ENV"
-        jq -r '.PATH // empty' <<< "$JSON" >> "$GITHUB_PATH"
-      shell: bash
+    - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
+      with:
+        script: |
+          const { main } = await import(`${process.env.ACTION_PATH}/direnv.js`)
+          await main({ core, exec })
       env:
-        DIRENV_WARN_TIMEOUT: "0"
+        ACTION_PATH: ${{ github.action_path }}
   using: composite
