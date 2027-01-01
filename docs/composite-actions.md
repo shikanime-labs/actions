@@ -4,34 +4,11 @@ Every directory in this repo is one composite action (`action.yaml`) invoked
 directly from caller workflows — nothing here listens for PR comments; the
 calling workflow decides when an action runs and passes its inputs.
 
-## Stack methods
-
-The PR-operation actions (`land`, `rebase`, `close`, `backport`, `checkout`)
-share a `method` input selecting the stack toolchain (`checkout` does not:
-it resolves the method internally and exposes the resolved value as an
-output):
-
-| `method` | Toolchain |
-| -------- | --------- |
-| `ghstack` | `ghstack` from the Nix registry (`nix run $registry#ghstack`) |
-| `sapling-pull-request` | Sapling (`nix run $registry#sapling`) |
-| `github-pull-request` | Plain `git` + `gh`; `backport` drives this path through jujutsu (`nix run $registry#jujutsu`) |
-
-The default is `github-pull-request` and the input is required when invoking an
-action directly. All methods accept a `registry` input (default `nixpkgs`) for
-the tool source and a `github-token` input.
-
-## PR operations
+## General
 
 | Action | Purpose | Notable inputs |
 | ------ | ------- | -------------- |
-| `land` | Lands the PR stack | `base`, `pull-request-url` |
-| `rebase` | Rebases the PR onto its base | `base`, `pull-request-url` |
-| `close` | Closes the PR | `pull-request-url` |
-| `backport` | Cherry-picks the PR onto a target branch | `target-branch`, `username` |
-| `checkout` | Checks out a PR with method-appropriate defaults | inputs: `pull-request-url`, commit-signing fields (`sign-commits`, `gpg-private-key`, `gpg-passphrase`, `email`, `fullname`, `username`); outputs: `base-ref`, `head-ref`, `parent-pull-request-url`, `method` |
-| `checks` | Gates on PR eligibility: the PR is open and not a draft, all checks succeeded, the required label is present and, when a `check_suite` event triggered the workflow, its commit is still the head of the PR; outputs `continue` | `label` (default `auto`), `pull-request-url` |
-| `run` | Dispatches a workflow | `workflow`, `ref` |
+| `checkout` | Checks out a commit, or a pull request with defaults that fit its `method` | inputs: `pull-request-url`, commit-signing fields (`sign-commits`, `gpg-private-key`, `gpg-passphrase`, `email`, `fullname`, `username`); outputs: `base-ref`, `head-ref`, `parent-pull-request-url`, `method` |
 | `direnv` | Allows `.envrc` and exports its environment to the job | `cache-key`, `path` |
 | `release` | Creates or updates a GitHub release and uploads artifacts | `ref`, `repo` |
 
@@ -46,8 +23,7 @@ invisible until every asset landed.
 
 `checkout` is the only action that configures commit signing: `sign-commits`
 plus `gpg-private-key`/`gpg-passphrase` import a GPG key (via
-`crazy-max/ghaction-import-gpg`) so commits it produces are signed. The other
-PR-operation actions carry no signing inputs.
+`crazy-max/ghaction-import-gpg`) so commits it produces are signed.
 
 ## Nix helpers
 
@@ -102,7 +78,6 @@ jobs:
 | `pnpm/integration` | Runs package-manager stages via corepack |
 | `skaffold/integration` | Runs `skaffold build`/`render`, optionally with a profile |
 | `skaffold/setup-profiles-jobs` | Builds matrices for Skaffold profiles (render/build) |
-| `flux/flux-push` | Publishes a folder of manifests as a Flux OCI artifact |
 
 ## The repo's own CI
 

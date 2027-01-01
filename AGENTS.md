@@ -1,7 +1,6 @@
 # Actions
 
-Composite GitHub Actions for PR operations, Nix CI setup and build-tool
-integrations. Every action is a directory with an `action.yaml`, invoked
+Composite GitHub Actions for Nix CI setup, build tools and releases. Every action is a directory with an `action.yaml`, invoked
 directly from caller workflows; the calling workflow decides when it runs
 and passes its inputs.
 
@@ -54,7 +53,7 @@ of them until there is a new tag, and then a mistake stops all their checks.
 | To change | Look in |
 | --- | --- |
 | an action | `<action>/action.yaml`, such as `status/action.yaml` |
-| an action for Nix, pnpm, Skaffold or Flux | `<tool>/<action>/action.yaml` |
+| an action for Nix, pnpm or Skaffold | `<tool>/<action>/action.yaml` |
 | the checks of this repository | `.github/workflows/` |
 | what the documentation says | `docs/composite-actions.md`, `README.md` |
 
