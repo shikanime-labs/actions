@@ -1,0 +1,76 @@
+name: Risk
+description: Tell the risk that the triage gave to the pull request of a merge queue run
+inputs:
+  github-token:
+    default: ${{ github.token }}
+    description: The GitHub Token, with `actions:read` and `pull-requests:read`
+    required: false
+  pull-request:
+    default: ""
+    description: The number of the pull request; the one of the merge queue when empty
+    required: false
+  triage:
+    default: yorha-operator
+    description: The account whose label counts
+    required: false
+outputs:
+  level:
+    description: "`low`, `medium` or `high`, as labelled; `high` without a label that counts"
+    value: ${{ steps.risk.outputs.level || 'high' }}
+runs:
+  steps:
+    - id: risk
+      continue-on-error: true
+      run: |
+        NUMBER="$INPUT_PULL_REQUEST"
+        if [ -z "$NUMBER" ] && [[ "$GITHUB_REF" =~ /pr-([0-9]+)-[0-9a-f]+$ ]]; then
+          NUMBER="${BASH_REMATCH[1]}"
+        fi
+        if [ -z "$NUMBER" ]; then
+          echo "No pull request, so high."
+          exit 0
+        fi
+
+        PULL="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$NUMBER")"
+        LABELS="$(jq -r '[.labels[].name | select(startswith("risk:"))] | join(" ")' <<< "$PULL")"
+        case "$LABELS" in
+          risk:low | risk:medium | risk:high) ;;
+          *)
+            echo "#$NUMBER has no single risk label (${LABELS:-none}), so high."
+            exit 0
+            ;;
+        esac
+        AUTHOR="$(jq -r .user.login <<< "$PULL")"
+        LABELED="$(
+          gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$NUMBER/events?per_page=100" \
+            | jq -r '
+              .[]
+              | select(.event == "labeled" and .label.name == $label)
+              | [.actor.login, .created_at]
+              | @tsv
+            ' --arg label "$LABELS" \
+            | tail -n 1
+        )"
+        IFS=$'\t' read -r ACTOR TIME <<< "$LABELED"
+        # A commit doesn't say when it was pushed, but its first run does.
+        PUSHED="$(
+          gh api --method GET "repos/$GITHUB_REPOSITORY/actions/runs" \
+            --raw-field event=pull_request \
+            --raw-field head_sha="$(jq -r .head.sha <<< "$PULL")" \
+            --field per_page=100 \
+            --jq '[.workflow_runs[].created_at] | min // empty'
+        )"
+        echo "#$NUMBER by $AUTHOR, pushed $PUSHED: $LABELS from $ACTOR at $TIME"
+
+        if [ "$ACTOR" = "$INPUT_TRIAGE" ] && [ "$AUTHOR" != "$INPUT_TRIAGE" ] \
+          && [ -n "$PUSHED" ] && [[ "$TIME" > "$PUSHED" ]]; then
+          echo "level=${LABELS#risk:}" >> "$GITHUB_OUTPUT"
+        else
+          echo "The label doesn't count, so high."
+        fi
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        INPUT_PULL_REQUEST: ${{ inputs.pull-request }}
+        INPUT_TRIAGE: ${{ inputs.triage }}
+  using: composite

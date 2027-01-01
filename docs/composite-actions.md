@@ -76,6 +76,49 @@ jobs:
       - status
 ```
 
+## Risk
+
+`risk` tells which `risk:` label the triage gave to the pull request that the
+merge queue is testing. It outputs `level`: `low`, `medium` or `high`. Each
+repository decides what it skips at which level. The label counts only when all
+of this is true, and otherwise the level is `high`, also when something can't be
+read:
+
+- It is the only `risk:` label.
+- The account `triage` set it, and someone else opened the pull request.
+- Nothing was pushed after it.
+
+The job needs `actions: read` and `pull-requests: read`.
+
+| Input | Purpose | Default |
+| ----- | ------- | ------- |
+| `triage` | Account whose label counts | `yorha-operator` |
+| `pull-request` | Number of the pull request | that of the merge queue |
+
+For example, in the workflow of the merge queue:
+
+```yaml
+jobs:
+  risk:
+    if: ${{ github.event_name == 'merge_group' }}
+    permissions:
+      actions: read
+      pull-requests: read
+    runs-on: ubuntu-slim
+    outputs:
+      level: ${{ steps.risk.outputs.level }}
+    steps:
+      - id: risk
+        uses: shikanime-labs/actions/risk@<version>
+  images:
+    if: ${{ !cancelled() && !failure() && needs.risk.outputs.level != 'low' }}
+    needs:
+      - risk
+```
+
+What the queue skips has to run on `main` before anything deploys. So add a check
+that passes only when everything ran, and give its name to [`status`](#status).
+
 ## Promote
 
 `promote` moves a branch forward to a commit, so that what deploys from it goes
