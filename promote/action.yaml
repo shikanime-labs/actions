@@ -1,5 +1,5 @@
 name: Promote
-description: Move a branch forward to another one, so that what deploys from it goes live
+description: Move a branch forward to a commit, so that what deploys from it goes live
 inputs:
   branch:
     default: release-unstable
@@ -14,7 +14,7 @@ inputs:
     description: Do nothing when the branch moved less than this many minutes ago
     required: false
   ref:
-    default: main
+    default: ${{ github.sha }}
     description: The branch, tag or commit SHA to move it to
     required: false
 runs:
@@ -26,6 +26,11 @@ runs:
         token: ${{ inputs.github-token }}
     # Without force, so the branch only ever goes forward.
     - run: |
+        if git merge-base --is-ancestor HEAD "origin/$INPUT_BRANCH" 2>/dev/null; then
+          echo "$INPUT_BRANCH already has this commit."
+          exit 0
+        fi
+
         LAST="$(
           gh api --method GET "repos/$GITHUB_REPOSITORY/activity" \
             --raw-field ref="refs/heads/$INPUT_BRANCH" \

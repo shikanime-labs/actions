@@ -73,44 +73,36 @@ jobs:
 
 ## Promote
 
-`promote` moves a branch forward to another one, so that what deploys from it
-goes live. It never forces: when the branch has a commit that `ref` lacks, the
-job fails. The job needs `contents: write`, and a token that the rules of the
-repository let push to that branch.
+`promote` moves a branch forward to a commit, so that what deploys from it goes
+live. It does nothing when the branch already has the commit, and never forces:
+when the branch has a commit of its own, the job fails. The job needs
+`contents: write`, and a token that the rules of the repository let push to that
+branch.
 
 | Input | Purpose | Default |
 | ----- | ------- | ------- |
 | `branch` | Branch to move; created when it doesn't exist | `release-unstable` |
-| `ref` | Branch, tag or commit SHA to move it to | `main` |
+| `ref` | Branch, tag or commit SHA to move it to | the commit of the run |
 | `minutes-between` | Do nothing when the branch moved less than this many minutes ago | `0` |
 
-For example, to go live at most every two hours, or at once by hand:
+For example, as the last job of `release.yaml`, after the checks on `main`:
 
 ```yaml
-name: Live
-on:
-  push:
-    branches:
-      - main
-  schedule:
-    - cron: 23 * * * *
-  workflow_dispatch: {}
-concurrency:
-  group: live-${{ github.event_name }}
-permissions:
-  contents: read
 jobs:
   promote:
+    if: ${{ github.ref == 'refs/heads/main' && !failure() && !cancelled() }}
+    needs:
+      - merge-queue
+      - nix
     permissions:
       contents: write
     runs-on: ubuntu-slim
     steps:
       - uses: shikanime-labs/actions/promote@<version>
-        with:
-          minutes-between: ${{ github.event_name == 'workflow_dispatch' && '0' || '120' }}
 ```
 
-A push with the token of the job starts no other workflow.
+`!failure()` lets it run when the checks were skipped because the merge queue
+already did them. A push with the token of the job starts no other workflow.
 
 ## Build-tool integrations
 
