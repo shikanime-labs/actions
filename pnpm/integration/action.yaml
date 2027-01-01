@@ -24,8 +24,10 @@ runs:
           args+=(--recursive)
         fi
 
-        while IFS= read -r stage; do
+        # A loop that reads the stages would share its input with them.
+        mapfile -t stages <<< "$STAGES"
+        for stage in "${stages[@]}"; do
           corepack pnpm "${args[@]}" run --if-present "$stage"
-        done <<< "$STAGES"
+        done
       shell: bash
   using: composite

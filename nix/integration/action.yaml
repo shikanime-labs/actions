@@ -36,17 +36,22 @@ runs:
             --print-out-paths \
             "$INPUT_FLAKE_URL"
         )"
-        echo "paths=$OUT_PATHS" >> "$GITHUB_OUTPUT"
+        {
+          echo "paths<<EOF"
+          echo "$OUT_PATHS"
+          echo "EOF"
+        } >> "$GITHUB_OUTPUT"
       shell: bash
       env:
         INPUT_FLAKE_URL: ${{ steps.target.outputs.flake_url }}
     - id: artifact
       run: |
+        mapfile -t OUT_PATHS <<< "$INPUT_PATHS"
         MATCHES=()
         while IFS= read -r -d '' file; do
           MATCHES+=("$file")
         done < <(
-          find -L "$INPUT_PATHS" -type f \( \
+          find -L "${OUT_PATHS[@]}" -type f \( \
             -name '*.iso' -o \
             -name '*.img' -o \
             -name '*.img.*' -o \
