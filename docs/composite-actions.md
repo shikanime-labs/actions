@@ -21,6 +21,9 @@ the upload fail. GitHub treats published releases as immutable — an asset
 upload after a published create 422s — so draft-first keeps a new release
 invisible until every asset landed.
 
+A new release gets its notes from GitHub: the titles of the pull requests merged
+since the tag before it. An existing release keeps the notes it has.
+
 `checkout` is the only action that configures commit signing: `sign-commits`
 plus `gpg-private-key`/`gpg-passphrase` import a GPG key (via
 `crazy-max/ghaction-import-gpg`) so commits it produces are signed.
