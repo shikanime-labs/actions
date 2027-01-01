@@ -130,9 +130,13 @@ commit moves the branch.
 
 A run that comes too early passes and moves nothing, and nothing starts it
 again. So `interval`, `soak` and `window` belong in a workflow with a
-`schedule`. Its `checks` name a job of `release.yaml` that comes after all the
-tests. When the newest commit isn't ready, it takes the one before, up to 50
-back:
+`schedule`. Its `checks` name the job of `release.yaml` that comes after all the
+tests, spelled as GitHub shows it. When the newest commit isn't ready, it takes
+the one before, up to 50 back.
+
+Never let `checks` name the scheduled job itself, and give the two jobs
+different names. A scheduled run passes even when it moves nothing, so its own
+check would make an untested commit look ready:
 
 ```yaml
 "on":
@@ -140,7 +144,7 @@ back:
     - cron: 23 * * * *
   workflow_dispatch: {}
 jobs:
-  promote:
+  round:
     permissions:
       checks: read
       contents: write
@@ -148,7 +152,7 @@ jobs:
     steps:
       - uses: shikanime-labs/actions/promote@<version>
         with:
-          checks: Promote
+          checks: promote
           interval: 2h
           now: ${{ github.event_name == 'workflow_dispatch' }}
           soak: 30m

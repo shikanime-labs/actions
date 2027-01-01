@@ -91,6 +91,10 @@ runs:
         [ "$INPUT_TIMEZONE" = "UTC" ] || [ -f "/usr/share/zoneinfo/$INPUT_TIMEZONE" ] \
           || fail "unknown time zone: $INPUT_TIMEZONE"
 
+        # A run of its own job counts as passed even when it moves nothing.
+        ! grep --quiet --line-regexp --fixed-strings "$GITHUB_JOB" <<< "$INPUT_CHECKS" \
+          || fail "checks names this job, $GITHUB_JOB: give the job another name"
+
         NOW="$(date +%s)"
         read -r TODAY TIME <<< "$(TZ="$INPUT_TIMEZONE" date -d "@$NOW" '+%u %H:%M')"
         OPEN=""
@@ -144,13 +148,16 @@ runs:
         fi
 
         # Without force, so the branch only ever goes forward.
-        if git push origin "$COMMIT:refs/heads/$INPUT_BRANCH"; then
+        if OUTPUT="$(git push origin "$COMMIT:refs/heads/$INPUT_BRANCH" 2>&1)"; then
+          echo "$OUTPUT"
           echo "commit=$COMMIT" >> "$GITHUB_OUTPUT"
           exit 0
         fi
+        echo "$OUTPUT"
 
         # GitHub refuses a commit whose workflows have changed since on the
         # branch of this run. The run of the newer commit moves it instead.
+        [[ "$OUTPUT" == *"without \`workflows\` permission"* ]]
         git fetch --quiet origin "refs/heads/$GITHUB_REF_NAME"
         [ "$COMMIT" != "$(git rev-parse FETCH_HEAD)" ]
         git merge-base --is-ancestor "$COMMIT" FETCH_HEAD
