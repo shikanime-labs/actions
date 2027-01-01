@@ -71,6 +71,47 @@ jobs:
       - merge-queue
 ```
 
+## Promote
+
+`promote` moves a branch forward to another one, so that what deploys from it
+goes live. It never forces: when the branch has a commit that `ref` lacks, the
+job fails. The job needs `contents: write`, and a token that the rules of the
+repository let push to that branch.
+
+| Input | Purpose | Default |
+| ----- | ------- | ------- |
+| `branch` | Branch to move; created when it doesn't exist | `release-unstable` |
+| `ref` | Branch, tag or commit SHA to move it to | `main` |
+| `minutes-between` | Do nothing when the branch moved less than this many minutes ago | `0` |
+
+For example, to go live at most every two hours, or at once by hand:
+
+```yaml
+name: Live
+on:
+  push:
+    branches:
+      - main
+  schedule:
+    - cron: 23 * * * *
+  workflow_dispatch: {}
+concurrency:
+  group: live-${{ github.event_name }}
+permissions:
+  contents: read
+jobs:
+  promote:
+    permissions:
+      contents: write
+    runs-on: ubuntu-slim
+    steps:
+      - uses: shikanime-labs/actions/promote@<version>
+        with:
+          minutes-between: ${{ github.event_name == 'workflow_dispatch' && '0' || '120' }}
+```
+
+A push with the token of the job starts no other workflow.
+
 ## Build-tool integrations
 
 | Action | Purpose |
