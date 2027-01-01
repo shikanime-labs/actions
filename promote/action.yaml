@@ -1,0 +1,51 @@
+name: Promote
+description: Move a branch forward to a commit, so that what deploys from it goes live
+inputs:
+  branch:
+    default: release-unstable
+    description: The branch to move; created when it doesn't exist
+    required: false
+  github-token:
+    default: ${{ github.token }}
+    description: The GitHub Token, with `contents:write`
+    required: false
+  minutes-between:
+    default: "0"
+    description: Do nothing when the branch moved less than this many minutes ago
+    required: false
+  ref:
+    default: ${{ github.sha }}
+    description: The branch, tag or commit SHA to move it to
+    required: false
+runs:
+  steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      with:
+        fetch-depth: 0
+        ref: ${{ inputs.ref }}
+        token: ${{ inputs.github-token }}
+    # Without force, so the branch only ever goes forward.
+    - run: |
+        if git merge-base --is-ancestor HEAD "origin/$INPUT_BRANCH" 2>/dev/null; then
+          echo "$INPUT_BRANCH already has this commit."
+          exit 0
+        fi
+
+        LAST="$(
+          gh api --method GET "repos/$GITHUB_REPOSITORY/activity" \
+            --raw-field ref="refs/heads/$INPUT_BRANCH" \
+            --field per_page=1 \
+            --jq '.[0].timestamp // "1970-01-01"'
+        )"
+        MINUTES="$((($(date +%s) - $(date -d "$LAST" +%s)) / 60))"
+        echo "$INPUT_BRANCH last moved $MINUTES minutes ago."
+
+        if [ "$MINUTES" -ge "$INPUT_MINUTES_BETWEEN" ]; then
+          git push origin "HEAD:refs/heads/$INPUT_BRANCH"
+        fi
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        INPUT_BRANCH: ${{ inputs.branch }}
+        INPUT_MINUTES_BETWEEN: ${{ inputs.minutes-between }}
+  using: composite

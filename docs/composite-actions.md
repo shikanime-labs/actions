@@ -71,6 +71,39 @@ jobs:
       - merge-queue
 ```
 
+## Promote
+
+`promote` moves a branch forward to a commit, so that what deploys from it goes
+live. It does nothing when the branch already has the commit, and never forces:
+when the branch has a commit of its own, the job fails. The job needs
+`contents: write`, and a token that the rules of the repository let push to that
+branch.
+
+| Input | Purpose | Default |
+| ----- | ------- | ------- |
+| `branch` | Branch to move; created when it doesn't exist | `release-unstable` |
+| `ref` | Branch, tag or commit SHA to move it to | the commit of the run |
+| `minutes-between` | Do nothing when the branch moved less than this many minutes ago | `0` |
+
+For example, as the last job of `release.yaml`, after the checks on `main`:
+
+```yaml
+jobs:
+  promote:
+    if: ${{ github.ref == 'refs/heads/main' && !failure() && !cancelled() }}
+    needs:
+      - merge-queue
+      - nix
+    permissions:
+      contents: write
+    runs-on: ubuntu-slim
+    steps:
+      - uses: shikanime-labs/actions/promote@<version>
+```
+
+`!failure()` lets it run when the checks were skipped because the merge queue
+already did them. A push with the token of the job starts no other workflow.
+
 ## Build-tool integrations
 
 | Action | Purpose |
