@@ -88,6 +88,9 @@ fails.
 | `timezone` | Time zone of `window`, such as `Europe/Paris` | `UTC` |
 | `now` | Skip `interval`, `soak` and `window` | `false` |
 
+The job's own token reads the commits and their checks. In a private repository,
+the job needs `contents: read`, and `checks: read` when `checks` names any.
+
 The output `commit` is the commit that the branch was moved to. It is empty when
 the branch didn't move.
 
