@@ -4,7 +4,7 @@ Composite GitHub Actions for Nix CI setup, build tools and releases. Every
 action is a directory with an `action.yaml`, invoked directly from caller
 workflows; the calling workflow decides when it runs and passes its inputs.
 
-**Language:** YAML with Bash
+**Language:** YAML with Bash, and JavaScript where an action only talks to GitHub
 
 ## Start here
 
@@ -67,8 +67,9 @@ nix fmt               # run it again: the second run changes nothing
 nix flake check --accept-flake-config --no-pure-eval
 ```
 
-This checks the format and the commit hooks. It doesn't run an action.
-Run the script of a changed step yourself, with its `INPUT_…` variables set and
+This checks the format, the commit hooks and the tests of `promote` and
+`status`, which `node --test` runs alone. It doesn't run an action. Run the Bash
+script of a changed step yourself, with its `INPUT_…` variables set and
 `GITHUB_OUTPUT=/tmp/output`, and say in the pull request what came out.
 
 ## Commit and pull request
