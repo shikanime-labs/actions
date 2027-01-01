@@ -6,11 +6,11 @@ calling workflow decides when an action runs and passes its inputs.
 
 ## General
 
-| Action | Purpose | Notable inputs |
-| ------ | ------- | -------------- |
-| `checkout` | Checks out a commit, or a pull request with defaults that fit its `method` | inputs: `pull-request-url`, commit-signing fields (`sign-commits`, `gpg-private-key`, `gpg-passphrase`, `email`, `fullname`, `username`); outputs: `base-ref`, `head-ref`, `parent-pull-request-url`, `method` |
-| `direnv` | Allows `.envrc` and exports its environment to the job | `cache-key`, `path` |
-| `release` | Creates or updates a GitHub release and uploads artifacts | `ref`, `repo` |
+| Action | Purpose |
+| ------ | ------- |
+| `checkout` | Checks out the commit of the run with its whole history |
+| `direnv` | Allows `.envrc` and exports its environment to the job, with direnv from the nixpkgs of the flake |
+| `release` | Creates or updates the GitHub release of the tag of the run and uploads artifacts |
 
 `release` is draft-first for newly created releases: when the release does
 not exist yet, it creates it as a draft, uploads assets, then publishes
@@ -23,10 +23,6 @@ invisible until every asset landed.
 
 A new release gets its notes from GitHub: the titles of the pull requests merged
 since the tag before it. An existing release keeps the notes it has.
-
-`checkout` is the only action that configures commit signing: `sign-commits`
-plus `gpg-private-key`/`gpg-passphrase` import a GPG key (via
-`crazy-max/ghaction-import-gpg`) so commits it produces are signed.
 
 ## Nix helpers
 

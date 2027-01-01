@@ -12,10 +12,6 @@ inputs:
     default: "true"
     description: Whether to push images during build
     required: false
-outputs:
-  manifest:
-    description: Rendered manifest YAML
-    value: ${{ steps.skaffold.outputs.manifest }}
 runs:
   steps:
     - id: platform
@@ -25,16 +21,10 @@ runs:
       shell: bash
       env:
         INPUT_PLATFORMS: ${{ inputs.platforms }}
-    - id: skaffold
-      run: |
+    - run: |
         skaffold config set --global collect-metrics false
         skaffold build
-        MANIFEST="$(skaffold render)"
-        {
-          echo 'manifest<<EOF'
-          echo "$MANIFEST"
-          echo 'EOF'
-        } >> "$GITHUB_OUTPUT"
+        skaffold render >/dev/null
       shell: bash
       env:
         SKAFFOLD_PLATFORM: ${{ steps.platform.outputs.platform }}
