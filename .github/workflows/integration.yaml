@@ -13,7 +13,20 @@ jobs:
     uses: $/.github/workflows/nix.yaml
     with:
       cachix-name: shikanime-labs
+  integration:
+    name: Integration
+    if: ${{ always() && github.event_name == 'merge_group' }}
+    runs-on: ubuntu-latest
+    needs:
+      - nix
+    env:
+      NEEDS_JSON: ${{ toJSON(needs) }}
+    steps:
+      - run: jq -e 'all(.result == "success")' <<< "$NEEDS_JSON"
 "on":
+  merge_group:
+    types:
+      - checks_requested
   pull_request:
     branches:
       - main
