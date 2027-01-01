@@ -78,19 +78,30 @@ jobs:
 
 ## Promote
 
-`promote` moves a branch forward to a commit, so that what deploys from it goes
-live. It does nothing when the branch already has the commit, and never forces:
-when the branch has a commit of its own, the job fails. The job needs
-`contents: write`, and a token that the rules of the repository let push to that
-branch.
+`promote` moves a branch forward to the newest commit that is ready, so that
+what deploys from it goes live. It does nothing when the branch already has that
+commit, and never forces: when the branch has a commit of its own, the job
+fails.
 
 | Input | Purpose | Default |
 | ----- | ------- | ------- |
 | `branch` | Branch to move; created when it doesn't exist | `release-unstable` |
-| `ref` | Branch, tag or commit SHA to move it to | the commit of the run |
-| `minutes-between` | Do nothing when the branch moved less than this many minutes ago | `0` |
+| `ref` | Branch, tag or commit SHA to move it to, or whose newest ready commit to take | the commit of the run |
+| `github-token` | Token that moves the branch, with `contents: write` | the token of the job |
+| `checks` | Checks that must have passed on the commit, one per line | none |
+| `soak` | Least age of the commit, such as `30m`, `2h` or `1d` | `0m` |
+| `interval` | Least time between two moves, such as `30m`, `2h` or `1d` | `0m` |
+| `window` | When the branch may move, one `Mon-Fri 08:00-18:00` per line | at any time |
+| `timezone` | Time zone of `window`, such as `Europe/Paris` | `UTC` |
+| `now` | Skip `interval`, `soak` and `window` | `false` |
 
-For example, as the last job of `release.yaml`, after the checks on `main`:
+The output `commit` is the commit that the branch was moved to. It is empty when
+the branch didn't move.
+
+### After the checks
+
+As the last job of `release.yaml`, it moves the branch to each commit of `main`
+that passed:
 
 ```yaml
 jobs:
@@ -108,10 +119,51 @@ jobs:
 
 `!failure()` lets it run when the checks were skipped because the merge queue
 already did them. A push with the token of the job starts no other workflow.
+When a rule protects the branch, pass the token of an app that the rule lets
+through.
 
-GitHub refuses to move the branch to a commit whose workflow files have changed
-on `main` since. The job then passes with a note, because the run of the newer
+GitHub refuses the token of the job when the workflow files have changed on
+`main` since. The job then passes with a note, because the run of the newer
 commit moves the branch.
+
+### At chosen times
+
+A run that comes too early passes and moves nothing, and nothing starts it
+again. So `interval`, `soak` and `window` belong in a workflow with a
+`schedule`. Its `checks` name the job of `release.yaml` that comes after all the
+tests, spelled as GitHub shows it. When the newest commit isn't ready, it takes
+the one before, up to 50 back.
+
+Never let `checks` name the scheduled job itself, and give the two jobs
+different names. A scheduled run passes even when it moves nothing, so its own
+check would make an untested commit look ready:
+
+```yaml
+"on":
+  schedule:
+    - cron: 23 * * * *
+  workflow_dispatch: {}
+jobs:
+  round:
+    permissions:
+      checks: read
+      contents: write
+    runs-on: ubuntu-slim
+    steps:
+      - uses: shikanime-labs/actions/promote@<version>
+        with:
+          checks: promote
+          interval: 2h
+          now: ${{ github.event_name == 'workflow_dispatch' }}
+          soak: 30m
+          timezone: Europe/Paris
+          window: |
+            Mon-Thu 08:00-18:00
+            Fri 08:00-12:00
+```
+
+A window stays within one day, and its days within one week. For a night, write
+two lines: `Mon-Fri 22:00-24:00` and `Tue-Sat 00:00-06:00`.
 
 ## Build-tool integrations
 
