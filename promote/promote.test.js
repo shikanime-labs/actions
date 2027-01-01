@@ -218,7 +218,7 @@ for (const [name, value] of [
 test("leaves the move to the run of a newer commit", async () => {
   const { commit, notice } = await run({}, { newest: "newer", refuse: 403 });
   assert.equal(commit, undefined);
-  assert.match(notice, /newer commit/);
+  assert.match(notice, /newer commit.*refused$/);
 });
 fails(
   "fails when a rule refuses the move",

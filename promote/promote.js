@@ -144,16 +144,19 @@ const main = async ({ context, core, now = Date.now(), reader, writer }) => {
     // GitHub refuses a commit whose workflows have changed since on the branch
     // of this run, unless the token may write workflows. The run of the newer
     // commit moves it instead.
-    const newest = await getCommit(context.ref.replace(/^refs\//, ""));
+    const newest = await getCommit(context.ref.replace(/^refs\//, "")).catch(
+      () => undefined,
+    );
     if (
       error.status !== 403 ||
       commit.sha !== context.sha ||
+      !newest ||
       newest.sha === commit.sha
     ) {
       throw error;
     }
     core.notice(
-      `${context.ref} has a newer commit, whose run moves ${branch}.`,
+      `${context.ref} has a newer commit, whose run moves ${branch}. GitHub refused this one: ${error.message}`,
     );
     return;
   }
