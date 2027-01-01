@@ -1,0 +1,61 @@
+name: Setup Tests Jobs
+description: List the tests of a flake that haven't passed yet with the same sources
+inputs:
+  cachix-name:
+    default: ""
+    description: Public Cachix cache where passed tests are kept; without it, every test is listed
+    required: false
+  pattern:
+    default: .*-tests.*
+    description: Regular expression that the whole name of a check must match to be a test
+    required: false
+  system:
+    default: x86_64-linux
+    description: Nix system of the checks
+    required: false
+outputs:
+  continue:
+    description: Whether any test is left to run
+    value: ${{ steps.matrix.outputs.continue }}
+  matrix:
+    description: JSON array with the names of the checks to run
+    value: ${{ steps.matrix.outputs.matrix }}
+runs:
+  steps:
+    - id: matrix
+      run: |
+        PATTERN="$(jq -rn 'env.INPUT_PATTERN | @json | gsub("\\$"; "\\$")')"
+        CHECKS="$(
+          nix eval --json --accept-flake-config --no-pure-eval \
+            ".#checks.$INPUT_SYSTEM" --apply "
+              checks: builtins.mapAttrs (_: check: check.outPath) (
+                builtins.removeAttrs checks (
+                  builtins.filter
+                    (name: builtins.match $PATTERN name == null)
+                    (builtins.attrNames checks)
+                )
+              )
+            "
+        )"
+
+        MATRIX="[]"
+        while IFS=$'\t' read -r NAME OUT_PATH; do
+          [ -n "$NAME" ] || continue
+          if [ -n "$INPUT_CACHIX_NAME" ] \
+            && nix path-info --store "https://$INPUT_CACHIX_NAME.cachix.org" \
+              "$OUT_PATH" >/dev/null 2>&1; then
+            echo "$NAME has passed with the same sources."
+          else
+            echo "$NAME is left to run."
+            MATRIX="$(jq -c --arg name "$NAME" '. + [$name]' <<< "$MATRIX")"
+          fi
+        done <<< "$(jq -r 'to_entries[] | [.key, .value] | @tsv' <<< "$CHECKS")"
+
+        echo "matrix=$MATRIX" >> "$GITHUB_OUTPUT"
+        echo "continue=$([ "$MATRIX" = "[]" ] && echo "false" || echo "true")" >> "$GITHUB_OUTPUT"
+      shell: bash
+      env:
+        INPUT_CACHIX_NAME: ${{ inputs.cachix-name }}
+        INPUT_PATTERN: ${{ inputs.pattern }}
+        INPUT_SYSTEM: ${{ inputs.system }}
+  using: composite

@@ -91,8 +91,8 @@ Related: #12
   title is the commit's. The body says why, what changes, what restarts or moves
   when it's merged, and which checks you ran.
 - A draft skips nearly all checks. Mark it ready before you trust a green result.
-- `main` needs green checks and the approval of a code owner. There is no merge
-  queue.
+- `main` needs green checks and the approval of a code owner. The merge queue
+  then tests the change on the newest `main` and merges it.
 - A bot never answers comments. When you review its pull request, give the verdict
   at once: approve a clean one, and fix or close a broken one.
 
