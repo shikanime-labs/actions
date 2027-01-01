@@ -63,14 +63,43 @@
         git-hooks.flakeModule
         treefmt-nix.flakeModule
       ];
-      perSystem = { inputs', ... }: {
-        checks.vitest = inputs'.devlib.legacyPackages.testers.vitest { src = ./.; };
+      perSystem = { config, pkgs, ... }: {
+        checks.default = config.packages.default;
         devenv.shells.default.imports = [
           devlib.devenvModules.git
           devlib.devenvModules.javascript
           devlib.devenvModules.nix
           devlib.devenvModules.shell
         ];
+        packages.default = pkgs.stdenvNoCC.mkDerivation (finalAttrs: {
+          checkPhase = ''
+            runHook preCheck
+            pnpm test
+            runHook postCheck
+          '';
+          doCheck = true;
+          dontBuild = true;
+          installPhase = ''
+            runHook preInstall
+            rm -r node_modules
+            mkdir -p "$out/share"
+            cp -r . "$out/share/actions"
+            runHook postInstall
+          '';
+          nativeBuildInputs = [
+            pkgs.nodejs
+            pkgs.pnpm
+            pkgs.pnpmConfigHook
+          ];
+          pname = "shikanime-actions";
+          pnpmDeps = pkgs.fetchPnpmDeps {
+            inherit (finalAttrs) pname src version;
+            fetcherVersion = 5;
+            hash = "sha256-OV1N5fAhiQ+ENVnMqgKUt/uY7ZAP7s9xfSO1OGYOdrQ=";
+          };
+          src = ./.;
+          version = "0.0.0";
+        });
       };
       systems = [
         "x86_64-linux"

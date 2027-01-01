@@ -77,6 +77,10 @@ This checks the format, the commit hooks and the unit tests, which `pnpm test`
 runs alone. The tests run no real command. Try a changed script yourself on a
 repository that uses it, and say in the pull request what came out.
 
+The unit tests run while Nix builds the package of `flake.nix`. After a change
+to `pnpm-lock.yaml`, set its `hash` to `""`, run the check again, and copy the
+hash that Nix got.
+
 ## Commit and pull request
 
 ```text
