@@ -1,6 +1,10 @@
 name: Setup Packages Jobs
 description: Generate matrix for Nix packages on Linux systems
 inputs:
+  cachix-name:
+    default: ""
+    description: Public Cachix cache whose packages are left out; without it, every package is listed
+    required: false
   excludes:
     default: '["devenv-up", "devenv-test"]'
     description: Packages to exclude
@@ -15,7 +19,7 @@ inputs:
     required: false
 outputs:
   continue:
-    description: Whether any Linux packages exist
+    description: Whether any Linux package is left to build
     value: ${{ steps.matrix.outputs.continue }}
   matrix:
     description: JSON array of matrix entries
@@ -27,11 +31,62 @@ runs:
         MATRIX="[]"
         CONTINUE="false"
 
-        if ! JSON="$(nix flake show --json --all-systems --accept-flake-config --no-pure-eval)"; then
-          echo "::error::nix flake show failed"
+        list_packages() {
+          if [ -z "$INPUT_CACHIX_NAME" ]; then
+            nix flake show --json --all-systems --accept-flake-config --no-pure-eval
+            return
+          fi
+
+          local packages='{}' system systems paths name path
+          systems="$(
+            nix eval --json --accept-flake-config --no-pure-eval .#packages --apply '
+              packages: builtins.filter (system: packages ? ${system}) (
+                builtins.concatLists (
+                  builtins.attrValues (builtins.fromJSON (builtins.getEnv "INPUT_SYSTEMS"))
+                )
+              )
+            '
+          )" || return
+          for system in $(jq -r '.[]' <<< "$systems"); do
+            if ! paths="$(
+              nix eval --json --accept-flake-config --no-pure-eval \
+                ".#packages.$system" --apply '
+                  packages: builtins.mapAttrs (_: package: package.outPath) (
+                    builtins.removeAttrs packages (
+                      builtins.fromJSON (builtins.getEnv "INPUT_EXCLUDES")
+                    )
+                  )
+                '
+            )"; then
+              echo "::warning::can't compare $system with the cache, so all its packages are listed" >&2
+              paths="$(
+                nix eval --json --accept-flake-config --no-pure-eval \
+                  ".#packages.$system" --apply 'builtins.mapAttrs (_: _: "")'
+              )" || return
+            fi
+            while IFS=$'\t' read -r name path; do
+              [ -n "$name" ] || continue
+              if [ -n "$path" ] \
+                && nix path-info --store "https://$INPUT_CACHIX_NAME.cachix.org" \
+                  "$path" >/dev/null 2>&1; then
+                echo "$name for $system is in the cache." >&2
+              else
+                echo "$name for $system is left to build." >&2
+                packages="$(
+                  jq -c --arg system "$system" --arg name "$name" \
+                    '.[$system][$name] = {}' <<< "$packages"
+                )"
+              fi
+            done <<< "$(jq -r 'to_entries[] | [.key, .value] | @tsv' <<< "$paths")"
+          done
+          jq -c '{packages: .}' <<< "$packages"
+        }
+
+        if ! JSON="$(list_packages)"; then
+          echo "::error::the packages of the flake can't be listed"
           exit 1
         elif [ -z "$JSON" ] || [ "$JSON" = "null" ]; then
-          echo "::error::nix flake show returned empty output"
+          echo "::error::the list of packages is empty"
           exit 1
         else
           MATRIX="$(
@@ -64,6 +119,7 @@ runs:
         echo "continue=$CONTINUE" >> "$GITHUB_OUTPUT"
       shell: bash
       env:
+        INPUT_CACHIX_NAME: ${{ inputs.cachix-name }}
         INPUT_EXCLUDES: ${{ inputs.excludes }}
         INPUT_SYSTEMS: ${{ inputs.systems }}
   using: composite
