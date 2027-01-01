@@ -46,9 +46,6 @@ workflow can skip work that another one has done. It outputs `passed`, which is
 | ----- | ------- | ------- |
 | `names` | Checks that must all have passed, one per line | required |
 | `ref` | Commit SHA, branch or tag | the commit of the run |
-| `repo` | Repository in `owner/name` format | the repository of the run |
-| `app` | GitHub App that must have reported the checks | `github-actions` |
-| `conclusions` | Conclusions that count as passed, one per line | `success` |
 
 For example, to build on `main` only what the merge queue didn't build:
 

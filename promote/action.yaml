@@ -41,138 +41,23 @@ outputs:
     value: ${{ steps.promote.outputs.commit }}
 runs:
   steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      with:
-        fetch-depth: 0
-        ref: ${{ inputs.ref }}
-        token: ${{ inputs.github-token }}
     - id: promote
-      run: |
-        fail() {
-          echo "::error::$1"
-          exit 1
-        }
-
-        seconds() {
-          [[ "$1" =~ ^([0-9]+)([mhd])$ ]] || return 1
-          case "${BASH_REMATCH[2]}" in
-            m) echo "$((10#${BASH_REMATCH[1]} * 60))" ;;
-            h) echo "$((10#${BASH_REMATCH[1]} * 3600))" ;;
-            d) echo "$((10#${BASH_REMATCH[1]} * 86400))" ;;
-          esac
-        }
-
-        day() {
-          case "$1" in
-            Mon) echo 1 ;; Tue) echo 2 ;; Wed) echo 3 ;; Thu) echo 4 ;;
-            Fri) echo 5 ;; Sat) echo 6 ;; Sun) echo 7 ;;
-            *) return 1 ;;
-          esac
-        }
-
-        passed() {
-          local name runs
-          while IFS= read -r name; do
-            [ -n "$name" ] || continue
-            runs="$(
-              gh api --method GET "repos/$GITHUB_REPOSITORY/commits/$1/check-runs" \
-                --raw-field check_name="$name" \
-                --field per_page=100 \
-                --jq '[.check_runs[]
-                  | select(.app.slug == "github-actions" and .conclusion == "success")]
-                  | length'
-            )" || fail "can't read the checks of $1"
-            [ "$runs" -gt 0 ] || return 1
-          done <<< "$INPUT_CHECKS"
-        }
-
-        INTERVAL="$(seconds "$INPUT_INTERVAL")" || fail "not a duration such as 2h: $INPUT_INTERVAL"
-        SOAK="$(seconds "$INPUT_SOAK")" || fail "not a duration such as 2h: $INPUT_SOAK"
-        [ "$INPUT_TIMEZONE" = "UTC" ] || [ -f "/usr/share/zoneinfo/$INPUT_TIMEZONE" ] \
-          || fail "unknown time zone: $INPUT_TIMEZONE"
-
-        # A run of its own job counts as passed even when it moves nothing.
-        ! grep --quiet --line-regexp --fixed-strings "$GITHUB_JOB" <<< "$INPUT_CHECKS" \
-          || fail "checks names this job, $GITHUB_JOB: give the job another name"
-
-        NOW="$(date +%s)"
-        read -r TODAY TIME <<< "$(TZ="$INPUT_TIMEZONE" date -d "@$NOW" '+%u %H:%M')"
-        OPEN=""
-        while read -r DAYS HOURS; do
-          [ -n "$DAYS" ] || continue
-          FROM="${HOURS%-*}"
-          TO="${HOURS#*-}"
-          if ! FIRST="$(day "${DAYS%-*}")" || ! LAST="$(day "${DAYS#*-}")" \
-            || [[ ! "$HOURS" =~ ^([01][0-9]|2[0-3]):[0-5][0-9]-(([01][0-9]|2[0-3]):[0-5][0-9]|24:00)$ ]] \
-            || [ "$FIRST" -gt "$LAST" ] || [[ ! "$FROM" < "$TO" ]]; then
-            fail "not a window such as Mon-Fri 08:00-18:00: $DAYS $HOURS"
-          fi
-          if [ "$TODAY" -ge "$FIRST" ] && [ "$TODAY" -le "$LAST" ] \
-            && [[ ! "$TIME" < "$FROM" ]] && [[ "$TIME" < "$TO" ]]; then
-            OPEN=true
-          fi
-          OPEN="${OPEN:-false}"
-        done <<< "$INPUT_WINDOW"
-
-        if [ "$INPUT_NOW" = "true" ]; then
-          SOAK=0
-        elif [ "$OPEN" = "false" ]; then
-          echo "$INPUT_BRANCH doesn't move at $TIME $INPUT_TIMEZONE today."
-          exit 0
-        elif [ "$INTERVAL" -gt 0 ]; then
-          MOVED="$(
-            gh api --method GET "repos/$GITHUB_REPOSITORY/activity" \
-              --raw-field ref="refs/heads/$INPUT_BRANCH" \
-              --field per_page=1 \
-              --jq '.[0].timestamp // "1970-01-01"'
-          )"
-          if [ "$((NOW - $(date -d "$MOVED" +%s)))" -lt "$INTERVAL" ]; then
-            echo "$INPUT_BRANCH last moved at $MOVED, less than $INPUT_INTERVAL ago."
-            exit 0
-          fi
-        fi
-
-        RANGE=(HEAD)
-        if git rev-parse --quiet --verify "origin/$INPUT_BRANCH" >/dev/null; then
-          RANGE+=("^origin/$INPUT_BRANCH")
-        fi
-        COMMIT=""
-        while read -r CREATED SHA; do
-          [ "$((NOW - CREATED))" -ge "$SOAK" ] && passed "$SHA" || continue
-          COMMIT="$SHA"
-          break
-        done < <(git log --first-parent --max-count=50 --format='%ct %H' "${RANGE[@]}")
-        if [ -z "$COMMIT" ]; then
-          echo "$INPUT_BRANCH has every commit that is ready."
-          exit 0
-        fi
-
-        # Without force, so the branch only ever goes forward.
-        if OUTPUT="$(git push origin "$COMMIT:refs/heads/$INPUT_BRANCH" 2>&1)"; then
-          echo "$OUTPUT"
-          echo "commit=$COMMIT" >> "$GITHUB_OUTPUT"
-          exit 0
-        fi
-        echo "$OUTPUT"
-
-        # GitHub refuses a commit whose workflows have changed since on the
-        # branch of this run. The run of the newer commit moves it instead.
-        [[ "$OUTPUT" == *"without \`workflows\` permission"* ]]
-        git fetch --quiet origin "refs/heads/$GITHUB_REF_NAME"
-        [ "$COMMIT" != "$(git rev-parse FETCH_HEAD)" ]
-        git merge-base --is-ancestor "$COMMIT" FETCH_HEAD
-        if git rev-parse --quiet --verify "origin/$INPUT_BRANCH" >/dev/null; then
-          git merge-base --is-ancestor "origin/$INPUT_BRANCH" "$COMMIT"
-        fi
-        echo "::notice::$GITHUB_REF_NAME has a newer commit, whose run moves $INPUT_BRANCH."
-      shell: bash
+      uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
+      with:
+        github-token: ${{ github.token }}
+        script: |
+          const { main } = require(`${process.env.ACTION_PATH}/promote.js`)
+          const writer = getOctokit(process.env.WRITER_TOKEN)
+          await main({ context, core, reader: github, writer })
       env:
-        GH_TOKEN: ${{ github.token }}
+        ACTION_PATH: ${{ github.action_path }}
         INPUT_BRANCH: ${{ inputs.branch }}
         INPUT_CHECKS: ${{ inputs.checks }}
         INPUT_INTERVAL: ${{ inputs.interval }}
         INPUT_NOW: ${{ inputs.now }}
+        INPUT_REF: ${{ inputs.ref }}
         INPUT_SOAK: ${{ inputs.soak }}
         INPUT_TIMEZONE: ${{ inputs.timezone }}
         INPUT_WINDOW: ${{ inputs.window }}
+        WRITER_TOKEN: ${{ inputs.github-token }}
   using: composite

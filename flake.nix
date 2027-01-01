@@ -72,7 +72,13 @@
         treefmt-nix.flakeModule
       ];
 
-      perSystem = _: {
+      perSystem = { pkgs, ... }: {
+        checks.unit-tests = pkgs.runCommand "unit-tests" { nativeBuildInputs = [ pkgs.nodejs ]; } ''
+          cd ${./.}
+          node --test
+          touch "$out"
+        '';
+
         devenv.shells.default = {
           imports = [
             devlib.devenvModules.git
