@@ -1,8 +1,8 @@
 # Actions
 
-Composite GitHub Actions for Nix CI setup, build tools and releases. Every action is a directory with an `action.yaml`, invoked
-directly from caller workflows; the calling workflow decides when it runs
-and passes its inputs.
+Composite GitHub Actions for Nix CI setup, build tools and releases. Every
+action is a directory with an `action.yaml`, invoked directly from caller
+workflows; the calling workflow decides when it runs and passes its inputs.
 
 **Language:** YAML with Bash
 
