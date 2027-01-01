@@ -1,7 +1,7 @@
-const { existsSync, realpathSync } = require("node:fs");
-const { join } = require("node:path");
-const { FLAGS } = require("../../lib/nix.js");
-const { run, succeeds } = require("../../lib/process.js");
+import { existsSync, realpathSync } from "node:fs";
+import { join } from "node:path";
+import { FLAGS } from "../../lib/nix.js";
+import { run, succeeds } from "../../lib/process.js";
 
 const TRIES = 3;
 
@@ -64,4 +64,4 @@ const report = async ({ exec }) => {
   }
 };
 
-module.exports = { build, fetchDependencies, push, report };
+export { build, fetchDependencies, push, report };

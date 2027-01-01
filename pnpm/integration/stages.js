@@ -1,4 +1,4 @@
-const { run } = require("../../lib/process.js");
+import { run } from "../../lib/process.js";
 
 const main = async ({ exec }) => {
   const pnpm = (...args) => run(exec, "corepack", ["pnpm", ...args]);
@@ -10,4 +10,4 @@ const main = async ({ exec }) => {
   }
 };
 
-module.exports = { main };
+export { main };

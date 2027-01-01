@@ -59,12 +59,12 @@ of them until there is a new tag, and then a mistake stops all their checks.
 | what the documentation says | `docs/composite-actions.md`, `README.md` |
 
 Copy the shape of `skaffold/setup-profiles-jobs` for a new action: inputs with a
-description, each given to the script through `env`, and outputs from a step. The
-script is a `.js` file beside `action.yaml` that exports functions, and
+description, each given to the script through `env`, and outputs from a step.
+The script is a `.js` file beside `action.yaml` that exports functions, and
 `actions/github-script` calls them with `core` and `exec`. Beside it, a
-`.test.js` file tests it with the stand-ins of `lib/testing.js`. Start commands
-with `lib/process.js`, which keeps the token of `actions/github-script` from
-them.
+`.spec.js` file tests it with Vitest and the stand-ins of `lib/testing.js`.
+Start commands with `lib/process.js`, which keeps the token of
+`actions/github-script` from them.
 
 ## Check
 
@@ -73,10 +73,9 @@ nix fmt               # run it again: the second run changes nothing
 nix flake check --accept-flake-config --no-pure-eval
 ```
 
-This checks the format, the commit hooks and the unit tests, which
-`node --test '**/*.test.js'` runs alone. The tests run no real command. Try a
-changed script yourself on a repository that uses it, and say in the pull request
-what came out.
+This checks the format, the commit hooks and the unit tests, which `pnpm test`
+runs alone. The tests run no real command. Try a changed script yourself on a
+repository that uses it, and say in the pull request what came out.
 
 ## Commit and pull request
 

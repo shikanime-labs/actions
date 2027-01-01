@@ -1,4 +1,4 @@
-const { output, run } = require("../../lib/process.js");
+import { output, run } from "../../lib/process.js";
 
 const main = async ({ exec }) => {
   const env = {
@@ -16,4 +16,4 @@ const main = async ({ exec }) => {
   await output(exec, "skaffold", ["render"], { env });
 };
 
-module.exports = { main };
+export { main };

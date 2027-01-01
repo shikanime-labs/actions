@@ -1,6 +1,6 @@
-const { existsSync } = require("node:fs");
-const { setMatrix } = require("../../lib/nix.js");
-const { output } = require("../../lib/process.js");
+import { existsSync } from "node:fs";
+import { setMatrix } from "../../lib/nix.js";
+import { output } from "../../lib/process.js";
 
 const FILE = "skaffold.yaml";
 
@@ -19,4 +19,4 @@ const main = async ({ core, exec }) => {
   );
 };
 
-module.exports = { main };
+export { main };

@@ -1,6 +1,5 @@
-const assert = require("node:assert/strict");
-const { beforeEach, test } = require("node:test");
-const { main } = require("./promote.js");
+import { beforeEach, expect, it } from "vitest";
+import { main } from "./promote.js";
 
 const NOW = Date.parse("2027-01-01T10:00:00Z"); // a Friday
 const MINUTE = 60_000;
@@ -54,7 +53,7 @@ const run = async (
   const move =
     (created) =>
     async ({ force, sha }) => {
-      assert.notEqual(force, true);
+      expect(force).not.toBe(true);
       if (refuse) throw Object.assign(new Error("refused"), { status: refuse });
       Object.assign(result, { created, target: sha });
     };
@@ -105,14 +104,14 @@ const run = async (
       rest: { git: { createRef: move(true), updateRef: move(false) } },
     },
   });
-  assert.equal(result.commit, result.target);
+  expect(result.commit).toBe(result.target);
   return result;
 };
 
 const moves = (name, expected, ...args) =>
-  test(name, async () => assert.equal((await run(...args)).commit, expected));
+  it(name, async () => expect((await run(...args)).commit).toBe(expected));
 const fails = (name, message, ...args) =>
-  test(name, () => assert.rejects(run(...args), { message }));
+  it(name, () => expect(run(...args)).rejects.toThrow(message));
 
 beforeEach(() => {
   for (const name of Object.keys(DEFAULTS)) delete process.env[name];
@@ -133,9 +132,9 @@ fails(
     status: "diverged",
   },
 );
-test("creates the branch", async () => {
+it("creates the branch", async () => {
   const { commit, created } = await run({}, { tip: null });
-  assert.deepEqual([commit, created], ["new", true]);
+  expect([commit, created]).toStrictEqual(["new", true]);
 });
 
 moves(
@@ -215,10 +214,10 @@ for (const [name, value] of [
   fails(`refuses ${name} ${value}`, /^(not a|unknown)/, { [name]: value });
 }
 
-test("leaves the move to the run of a newer commit", async () => {
+it("leaves the move to the run of a newer commit", async () => {
   const { commit, notice } = await run({}, { newest: "newer", refuse: 403 });
-  assert.equal(commit, undefined);
-  assert.match(notice, /newer commit.*refused$/);
+  expect(commit).toBe(undefined);
+  expect(notice).toMatch(/newer commit.*refused$/);
 });
 fails(
   "fails when a rule refuses the move",

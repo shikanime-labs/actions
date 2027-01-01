@@ -1,4 +1,4 @@
-const { evaluate, isCached, setMatrix } = require("../../lib/nix.js");
+import { evaluate, isCached, setMatrix } from "../../lib/nix.js";
 
 const OUT_PATHS = `
   checks: builtins.mapAttrs (_: check: check.outPath) (
@@ -30,4 +30,4 @@ const main = async ({ core, exec }) => {
   setMatrix(core, matrix);
 };
 
-module.exports = { main };
+export { main };

@@ -1,10 +1,4 @@
-const {
-  evaluate,
-  isCached,
-  runners,
-  setMatrix,
-  show,
-} = require("../../lib/nix.js");
+import { evaluate, isCached, runners, setMatrix, show } from "../../lib/nix.js";
 
 const OUT_PATHS = `
   packages: builtins.mapAttrs (_: package: package.outPath) (
@@ -67,4 +61,4 @@ const main = async ({ core, exec }) => {
   );
 };
 
-module.exports = { main };
+export { main };

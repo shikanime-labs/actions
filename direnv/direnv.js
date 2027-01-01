@@ -1,7 +1,7 @@
-const { mkdtemp, writeFile } = require("node:fs/promises");
-const { tmpdir } = require("node:os");
-const { join } = require("node:path");
-const { output, run } = require("../lib/process.js");
+import { mkdtemp, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { output, run } from "../lib/process.js";
 
 // From the nixpkgs that the flake locks.
 const LOCKED = ["--accept-flake-config", "--inputs-from", "."];
@@ -36,4 +36,4 @@ const main = async ({ core, exec }) => {
   }
 };
 
-module.exports = { main };
+export { main };

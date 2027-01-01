@@ -1,5 +1,5 @@
-const { files } = require("../lib/files.js");
-const { run, succeeds } = require("../lib/process.js");
+import { files } from "../lib/files.js";
+import { run, succeeds } from "../lib/process.js";
 
 const release = () => {
   const { GITHUB_REF_NAME: tag, GITHUB_REPOSITORY: repo } = process.env;
@@ -34,4 +34,4 @@ const publish = async ({ exec }) => {
   await run(exec, "gh", ["release", "edit", tag, ...repo, "--draft=false"]);
 };
 
-module.exports = { create, publish };
+export { create, publish };

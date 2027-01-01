@@ -10,7 +10,7 @@ runs:
     - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
       with:
         script: |
-          const { create } = require(`${process.env.ACTION_PATH}/release.js`)
+          const { create } = await import(`${process.env.ACTION_PATH}/release.js`)
           await create({ exec })
       env:
         ACTION_PATH: ${{ github.action_path }}
@@ -22,7 +22,7 @@ runs:
     - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
       with:
         script: |
-          const { publish } = require(`${process.env.ACTION_PATH}/release.js`)
+          const { publish } = await import(`${process.env.ACTION_PATH}/release.js`)
           await publish({ exec })
       env:
         ACTION_PATH: ${{ github.action_path }}

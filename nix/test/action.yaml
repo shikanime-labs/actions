@@ -29,7 +29,7 @@ runs:
       uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
       with:
         script: |
-          const { fetchDependencies } = require(`${process.env.ACTION_PATH}/test.js`)
+          const { fetchDependencies } = await import(`${process.env.ACTION_PATH}/test.js`)
           await fetchDependencies({ exec })
       env:
         ACTION_PATH: ${{ github.action_path }}
@@ -37,7 +37,7 @@ runs:
     - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
       with:
         script: |
-          const { build } = require(`${process.env.ACTION_PATH}/test.js`)
+          const { build } = await import(`${process.env.ACTION_PATH}/test.js`)
           await build({ exec })
       env:
         ACTION_PATH: ${{ github.action_path }}
@@ -47,7 +47,7 @@ runs:
       uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
       with:
         script: |
-          const { push } = require(`${process.env.ACTION_PATH}/test.js`)
+          const { push } = await import(`${process.env.ACTION_PATH}/test.js`)
           await push({ exec })
       env:
         ACTION_PATH: ${{ github.action_path }}
@@ -57,7 +57,7 @@ runs:
       uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
       with:
         script: |
-          const { report } = require(`${process.env.ACTION_PATH}/test.js`)
+          const { report } = await import(`${process.env.ACTION_PATH}/test.js`)
           await report({ exec })
       env:
         ACTION_PATH: ${{ github.action_path }}

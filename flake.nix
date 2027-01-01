@@ -1,6 +1,5 @@
 {
   description = "Reusable GitHub workflows and actions for integration, automation and management";
-
   inputs = {
     devenv = {
       inputs = {
@@ -10,7 +9,6 @@
       };
       url = "github:cachix/devenv";
     };
-
     devlib = {
       inputs = {
         devenv.follows = "devenv";
@@ -21,25 +19,20 @@
       };
       url = "github:shikanime-labs/devlib";
     };
-
     flake-parts = {
       inputs.nixpkgs-lib.follows = "nixpkgs";
       url = "github:hercules-ci/flake-parts";
     };
-
     git-hooks = {
       inputs.nixpkgs.follows = "nixpkgs";
       url = "github:cachix/git-hooks.nix";
     };
-
     nixpkgs.url = "github:nixos/nixpkgs/nixpkgs-unstable";
-
     treefmt-nix = {
       inputs.nixpkgs.follows = "nixpkgs";
       url = "github:numtide/treefmt-nix";
     };
   };
-
   nixConfig = {
     extra-substituters = [
       "https://cachix.cachix.org"
@@ -54,7 +47,6 @@
       "nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs="
     ];
   };
-
   outputs =
     inputs@{
       devenv,
@@ -71,23 +63,15 @@
         git-hooks.flakeModule
         treefmt-nix.flakeModule
       ];
-
-      perSystem = { pkgs, ... }: {
-        checks.unit-tests = pkgs.runCommand "unit-tests" { nativeBuildInputs = [ pkgs.nodejs ]; } ''
-          cd ${./.}
-          node --test '**/*.test.js'
-          touch "$out"
-        '';
-
-        devenv.shells.default = {
-          imports = [
-            devlib.devenvModules.git
-            devlib.devenvModules.nix
-            devlib.devenvModules.shell
-          ];
-        };
+      perSystem = { inputs', ... }: {
+        checks.vitest = inputs'.devlib.legacyPackages.testers.vitest { src = ./.; };
+        devenv.shells.default.imports = [
+          devlib.devenvModules.git
+          devlib.devenvModules.javascript
+          devlib.devenvModules.nix
+          devlib.devenvModules.shell
+        ];
       };
-
       systems = [
         "x86_64-linux"
         "aarch64-linux"

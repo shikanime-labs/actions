@@ -1,4 +1,4 @@
-const { runners, setMatrix, show } = require("../../lib/nix.js");
+import { runners, setMatrix, show } from "../../lib/nix.js";
 
 const main = async ({ core, exec }) => {
   const { checks = {} } = await show(exec);
@@ -8,4 +8,4 @@ const main = async ({ core, exec }) => {
   setMatrix(core, matrix);
 };
 
-module.exports = { main };
+export { main };

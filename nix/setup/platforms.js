@@ -13,4 +13,4 @@ const main = ({ core }) => {
   }
 };
 
-module.exports = { main };
+export { main };

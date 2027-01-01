@@ -1,4 +1,4 @@
-const { lines, passed } = require("../status/status.js");
+import { lines, passed } from "../status/status.js";
 
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const UNITS = { d: 86_400_000, h: 3_600_000, m: 60_000 };
@@ -164,4 +164,4 @@ const main = async ({ context, core, now = Date.now(), reader, writer }) => {
   core.setOutput("commit", commit.sha);
 };
 
-module.exports = { duration, isOpen, localTime, main };
+export { duration, isOpen, localTime, main };

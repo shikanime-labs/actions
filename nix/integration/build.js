@@ -1,7 +1,7 @@
-const { basename } = require("node:path");
-const { files } = require("../../lib/files.js");
-const { FLAGS } = require("../../lib/nix.js");
-const { output } = require("../../lib/process.js");
+import { basename } from "node:path";
+import { files } from "../../lib/files.js";
+import { FLAGS } from "../../lib/nix.js";
+import { output } from "../../lib/process.js";
 
 const IMAGE = /\.(iso|img|img\..*|qcow2|raw|vhd|vhdx|vmdk|ova|ova\..*)$/;
 
@@ -21,4 +21,4 @@ const main = async ({ core, exec }) => {
   core.setOutput("name", system ? `${system}-${name}` : name);
 };
 
-module.exports = { main };
+export { main };
