@@ -40,9 +40,20 @@ runs:
         MINUTES="$((($(date +%s) - $(date -d "$LAST" +%s)) / 60))"
         echo "$INPUT_BRANCH last moved $MINUTES minutes ago."
 
-        if [ "$MINUTES" -ge "$INPUT_MINUTES_BETWEEN" ]; then
-          git push origin "HEAD:refs/heads/$INPUT_BRANCH"
+        if [ "$MINUTES" -lt "$INPUT_MINUTES_BETWEEN" ] \
+          || git push origin "HEAD:refs/heads/$INPUT_BRANCH"; then
+          exit 0
         fi
+
+        # GitHub refuses a commit whose workflows have changed since on the
+        # branch of this run. The run of the newer commit moves it instead.
+        git fetch --quiet origin "refs/heads/$GITHUB_REF_NAME"
+        [ "$(git rev-parse HEAD)" != "$(git rev-parse FETCH_HEAD)" ]
+        git merge-base --is-ancestor HEAD FETCH_HEAD
+        if git rev-parse --quiet --verify "origin/$INPUT_BRANCH" >/dev/null; then
+          git merge-base --is-ancestor "origin/$INPUT_BRANCH" HEAD
+        fi
+        echo "::notice::$GITHUB_REF_NAME has a newer commit, whose run moves $INPUT_BRANCH."
       shell: bash
       env:
         GH_TOKEN: ${{ inputs.github-token }}

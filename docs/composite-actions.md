@@ -106,6 +106,10 @@ jobs:
 `!failure()` lets it run when the checks were skipped because the merge queue
 already did them. A push with the token of the job starts no other workflow.
 
+GitHub refuses to move the branch to a commit whose workflow files have changed
+on `main` since. The job then passes with a note, because the run of the newer
+commit moves the branch.
+
 ## Build-tool integrations
 
 | Action | Purpose |
